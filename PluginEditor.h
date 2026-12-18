@@ -47,7 +47,7 @@ namespace BreathUi
         void mouseUp (const MouseEvent&) override;
         void mouseDoubleClick (const MouseEvent&) override;
         void mouseWheelMove (const MouseEvent&, const MouseWheelDetails&) override;
-        void tick();                              // 30 Hz : flou de mouvement, sprites à la taille de l'écran
+        void tick();                              // 30 Hz : angle (sans flou de mouvement), sprites à la taille de l'écran
         void placeIn (float scale);               // bornes = zone du potard (design) x échelle
         String valueText() const;
         float value() const;                      // valeur réelle (0..100 % ou dB)
