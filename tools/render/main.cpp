@@ -102,7 +102,7 @@ int main (int argc, char** argv)
     if (argc > 1 && String (argv[1]) == "ecran")
     {
         BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B); p.loadFactoryPreset (2); p.prepareToPlay (fs, B);
-        BreathEditor ed (p); ed.setSize (BreathUi::kW, BreathUi::kH); ed.rebuildBackground();
+        BreathEditor ed (p); ed.setSize (1175, 900); ed.renderScale = 1.0f; ed.rebuildBackground();
         File ("/tmp/ecran").createDirectory();
         TestMusic tm (fs); AudioBuffer<float> buf (2, B);
         const int perFrame = (int) std::round (fs / 30.0 / B * 1.0);    // ~ 3 blocs par image (30 i/s)
@@ -115,7 +115,7 @@ int main (int argc, char** argv)
             }
             ed.timerCallback();
             if (fr < 30) continue;
-            auto img = ed.createComponentSnapshot (ed.screen.getBounds().expanded (4), true, 1.5f);
+            auto img = ed.createComponentSnapshot (ed.screen.getBounds().expanded (4), true, 1.0f);
             File out = File ("/tmp/ecran").getChildFile (String (fr).paddedLeft ('0', 4) + ".png");
             out.deleteFile(); FileOutputStream os (out); PNGImageFormat png; png.writeImageToStream (img, os);
         }
@@ -124,7 +124,7 @@ int main (int argc, char** argv)
     if (argc > 1 && String (argv[1]) == "gif")
     {
         BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B); p.prepareToPlay (fs, B);
-        BreathEditor ed (p); ed.setSize (BreathUi::kW, BreathUi::kH);
+        BreathEditor ed (p); ed.setSize (1175, 900); ed.renderScale = 2.0f;
         ed.rebuildBackground();
         auto* q = p.apvts.getParameter ("highAir");
         int f = 0;
@@ -132,7 +132,7 @@ int main (int argc, char** argv)
         {
             q->setValueNotifyingHost (v);
             ed.timerCallback();
-            auto img = ed.createComponentSnapshot (ed.highKnob.getBounds().expanded (6), true, 1.5f);
+            auto img = ed.createComponentSnapshot (ed.highKnob.getBounds().expanded (6), true, 2.0f);
             File out = File ("/tmp/gif").getChildFile (String (f++).paddedLeft ('0', 4) + ".png");
             out.deleteFile(); FileOutputStream os (out); PNGImageFormat png; png.writeImageToStream (img, os);
         };
@@ -236,7 +236,7 @@ int main (int argc, char** argv)
         }
     }
 
-    //-------------------------------------------------------------- 6. captures
+    //-------------------------------------------------------------- 6. captures (100 % = 1175 x 900, x2 = repère du design 2350 x 1800)
     auto runWith = [&] (BreathProcessor& p, BreathEditor& ed, double secs)
     {
         TestMusic tm (fs); AudioBuffer<float> buf (2, B);
@@ -249,25 +249,37 @@ int main (int argc, char** argv)
         }
         for (int i = 0; i < 4; ++i) ed.timerCallback();
     };
+    auto settle = [] (BreathEditor& ed) { ed.renderScale = 2.0f; for (int i = 0; i < 6; ++i) ed.timerCallback(); ed.rebuildBackground(); for (int i = 0; i < 3; ++i) ed.timerCallback(); };
     {
         BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B);
         p.loadFactoryPreset (2);                                       // Lead Vocal Air
         p.prepareToPlay (fs, B);
-        BreathEditor ed (p); ed.setSize (BreathUi::kW, BreathUi::kH);
+        BreathEditor ed (p); ed.setSize (1175, 900); settle (ed);
         runWith (p, ed, 6.0);
-        ed.statusTime = -10; ed.statusAlpha = 0; ed.repaint();
+        ed.statusTime = -10; ed.timerCallback();
         snap (ed, "breath_overview.png", 2.0f);
-        ed.showStatus ("HIGH AIR  60 %"); ed.statusAlpha = 1.0f;
+        ed.showStatus ("HIGH AIR  60 %"); ed.timerCallback();
         snap (ed, "breath_status.png", 2.0f);
+    }
+    {
+        // état du mockup : MID / HIGH 50 %, TRIM 0 dB, sans son (comparaison avec le rendu de référence)
+        BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B); p.prepareToPlay (fs, B);
+        setP (p, "midAir", 50.0f); setP (p, "highAir", 50.0f);
+        BreathEditor ed (p); ed.setSize (1175, 900); settle (ed);
+        ed.statusTime = -10; ed.timerCallback();
+        snap (ed, "breath_mockup_state.png", 2.0f);
     }
     {
         BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B);
         p.loadFactoryPreset (10);                                      // Mix Bus Air (LINK)
         p.prepareToPlay (fs, B);
-        BreathEditor ed (p); ed.setSize (BreathUi::kW, BreathUi::kH);
+        BreathEditor ed (p); ed.setSize (1175, 900); settle (ed);
         runWith (p, ed, 6.0);
-        ed.statusTime = -10; ed.statusAlpha = 0; ed.linkGlow = 1.0f; ed.repaint();
+        ed.statusTime = -10; ed.timerCallback();
         snap (ed, "breath_link.png", 2.0f);
+        ed.setSize (BreathUi::kW, BreathUi::kH); ed.renderScale = 1.0f; settle (ed); ed.renderScale = 1.0f; ed.rebuildBackground();
+        ed.timerCallback();
+        snap (ed, "breath_60.png", 1.0f);
     }
     return 0;
 }

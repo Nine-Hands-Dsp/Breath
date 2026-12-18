@@ -6,17 +6,36 @@ if(APPLE)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "" FORCE)
 endif()
 
-project(Breath VERSION 1.0.3)
+project(Breath VERSION 1.1.0)
 
 include(FetchContent)
-FetchContent_Declare(JUCE
-  GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-  GIT_TAG 8.0.15
-  GIT_SHALLOW ON)
-FetchContent_MakeAvailable(JUCE)
+# JUCE 8.0.15 : dossier JUCE/ local, ou -DJUCE_DIR=..., sinon archive zip (pas de clonage git)
+if(DEFINED JUCE_DIR AND EXISTS "${JUCE_DIR}/CMakeLists.txt")
+  add_subdirectory("${JUCE_DIR}" JUCE)
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE/CMakeLists.txt")
+  add_subdirectory(JUCE)
+else()
+  FetchContent_Declare(JUCE
+    URL https://github.com/juce-framework/JUCE/archive/refs/tags/8.0.15.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(JUCE)
+endif()
+
 
 juce_add_binary_data(BreathAssets SOURCES
-  logo/NineHandsLogoBlack.svg
+  assets/chassis_2x.png
+  assets/button_frames_2x.png
+  assets/vu_slot_overlay_2x.png
+  assets/led_off_2x.png
+  assets/led_on_2x.png
+  assets/knob_big_2x_couronne.png
+  assets/knob_big_2x_centre.png
+  assets/knob_big_2x_reflet.png
+  assets/knob_trim_2x_couronne.png
+  assets/knob_trim_2x_centre.png
+  assets/knob_trim_2x_reflet.png
+  assets/icon_power.svg
+  assets/icon_link.svg
   fonts/Poppins-Regular.ttf fonts/Poppins-Medium.ttf fonts/Poppins-Bold.ttf fonts/IBMPlexMono-SemiBold.ttf)
 
 juce_add_plugin(Breath

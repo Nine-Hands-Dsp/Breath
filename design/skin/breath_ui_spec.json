@@ -1,0 +1,835 @@
+{
+ "meta": {
+  "name": "Breath UI",
+  "version": "1.0",
+  "designSize": [
+   2350,
+   1800
+  ],
+  "units": "design px, origin top-left, y down",
+  "lightDirection": "45deg from top-left (baked in sprites)",
+  "frameColorNotShown": "#FF9100 (reference only, never drawn)",
+  "background": "#F1F1F2",
+  "surface": "#F8F8F8",
+  "scaleRule": "scale = componentWidth / 2350 ; draw every coordinate below multiplied by scale (uniform, same factor on x and y)"
+ },
+ "window": {
+  "aspect": "2350:1800",
+  "current100PercentSizeInRepo": [
+   1300,
+   900
+  ],
+  "proposed100PercentSize": [
+   1175,
+   900
+  ],
+  "sizes_pct": {
+   "60": [
+    705,
+    540
+   ],
+   "75": [
+    881,
+    675
+   ],
+   "100": [
+    1175,
+    900
+   ],
+   "150": [
+    1763,
+    1350
+   ]
+  },
+  "note": "height of every size is unchanged vs the current editor (540/675/900/1350); only the width changes (1300->1175 at 100%). 1 design px = 0.5 px at 100%."
+ },
+ "colors": {
+  "blueActive": "#0095E5",
+  "greyInactive": "#6C6E70",
+  "red": "#E5252A",
+  "gaugeDark": "#026C9B",
+  "gaugeLight": "#00B1FF",
+  "knobIndicator": "#089DED",
+  "textGrey": "#6C6E70",
+  "textGreyDark": "#58595B",
+  "tick": "#A5A7AA"
+ },
+ "layers": [
+  {
+   "z": 0,
+   "id": "chassis",
+   "asset": "assets/chassis_1x.png (+_2x)",
+   "at": [
+    0,
+    0
+   ],
+   "size": [
+    2350,
+    1800
+   ],
+   "contains": "background, panels, bevels, recesses, cuts (buttons/LED), knob contact shadows, VU slots (empty, with both inner shadows), black underlays of buttons and LED, all static texts, logos, VU graduations, LINK dashes"
+  },
+  {
+   "z": 1,
+   "id": "knobStacks",
+   "asset": "assets/knob_*",
+   "note": "couronne+centre rotate, reflet fixed (world lighting), indicateur rotates ; replaces the former static body + vector indicator"
+  },
+  {
+   "z": 2,
+   "id": "knobGauges",
+   "kind": "vector"
+  },
+  {
+   "z": 3,
+   "id": "vuBars",
+   "kind": "vector",
+   "note": "clipped to bar rounded rect, then vu_slot_overlay clipped to the filled part"
+  },
+  {
+   "z": 4,
+   "id": "buttons",
+   "asset": "assets/button_frames_1x.png (+_2x)",
+   "note": "9 frames, crossfade by press value"
+  },
+  {
+   "z": 5,
+   "id": "buttonIcons",
+   "kind": "svg",
+   "note": "icon_power.svg / icon_link.svg / icon_2x.svg, replace #000 with the state colour"
+  },
+  {
+   "z": 6,
+   "id": "led",
+   "asset": "assets/led_off_1x.png | led_on_1x.png",
+   "note": "drawn at 31.2 px, clipped to a circle of radius 15"
+  },
+  {
+   "z": 7,
+   "id": "dynamicTexts",
+   "kind": "text"
+  }
+ ],
+ "knobs": [
+  {
+   "id": "midAir",
+   "param": "midAir",
+   "range": [
+    0,
+    100
+   ],
+   "unit": "%",
+   "center": [
+    572.5,
+    1368
+   ],
+   "zoneRadius": 170,
+   "gauge": {
+    "type": "unipolar",
+    "radius": 144.5,
+    "stroke": 12,
+    "cap": "round",
+    "zeroState": "filled disc 12 px at the 7h30 start, #026C9B ; indicator same colour",
+    "colour": {
+     "mode": "gradient computed ALONG THE CURVE, as a function of the value on the full scale (not of the travelled path)",
+     "stops": [
+      [
+       0,
+       "#026C9B"
+      ],
+      [
+       0.5,
+       "#0095E5"
+      ],
+      [
+       1,
+       "#00B1FF"
+      ]
+     ],
+     "f": "AIR: value01 ; TRIM: abs(dB)/12 (symmetric, darkest at neutral)",
+     "rendering": "segments of 1.5 deg (butt caps) overlapping by 0.1 deg + round end discs; each segment solid colour = ramp(f at its mid angle)",
+     "replaces": "horizontal gradients of Breath_Grad_v004.svg (Illustrator) - not used"
+    }
+   },
+   "valueText": "midAirValue",
+   "stack": {
+    "displaySize": 340,
+    "note": "the 800x800 Knobsmith layers fill exactly the zone circle (2 x zoneRadius); the indicateur sprite is NOT used (see indicator)",
+    "layers": [
+     {
+      "key": "couronne",
+      "rotates": true
+     },
+     {
+      "key": "centre",
+      "rotates": true
+     },
+     {
+      "key": "reflet",
+      "rotates": false
+     }
+    ],
+    "files": {
+     "1x": "assets/knob_big_1x_<layer>.png",
+     "2x": "assets/knob_big_2x_<layer>.png",
+     "master800": "assets/knob_masters/knob_<layer>_800.png"
+    },
+    "rotation": "AIR: rotationRad = 270deg*(value01-0.5) ; TRIM: rotationRad = 135deg*(dB/12) ; pivot = knob centre ; 0 = 12 h, clockwise",
+    "rules": "third_party/Knobsmith/REGLES_INTEGRATION.txt"
+   },
+   "indicator": {
+    "type": "vector ring (replaces the Knobsmith indicateur sprite)",
+    "distance": 116.03,
+    "outerRadius": 11.78,
+    "holeRadius": 5.66,
+    "rotatesWithKnob": true,
+    "drawnAfter": "reflet",
+    "colour": "same colour as the gauge tip = ramp(f) with f = value01 (AIR) or abs(dB)/12 (TRIM)",
+    "examples": "AIR 0 % #026C9B ; 50 % #0095E5 ; 100 % #00B1FF ; TRIM 0 dB #026C9B ; +-6 dB #0095E5 ; +-12 dB #00B1FF"
+   }
+  },
+  {
+   "id": "highAir",
+   "param": "highAir",
+   "range": [
+    0,
+    100
+   ],
+   "unit": "%",
+   "center": [
+    1280,
+    1368
+   ],
+   "zoneRadius": 170,
+   "gauge": {
+    "type": "unipolar",
+    "radius": 144.5,
+    "stroke": 12,
+    "cap": "round",
+    "zeroState": "filled disc 12 px at the 7h30 start, #026C9B ; indicator same colour",
+    "colour": {
+     "mode": "gradient computed ALONG THE CURVE, as a function of the value on the full scale (not of the travelled path)",
+     "stops": [
+      [
+       0,
+       "#026C9B"
+      ],
+      [
+       0.5,
+       "#0095E5"
+      ],
+      [
+       1,
+       "#00B1FF"
+      ]
+     ],
+     "f": "AIR: value01 ; TRIM: abs(dB)/12 (symmetric, darkest at neutral)",
+     "rendering": "segments of 1.5 deg (butt caps) overlapping by 0.1 deg + round end discs; each segment solid colour = ramp(f at its mid angle)",
+     "replaces": "horizontal gradients of Breath_Grad_v004.svg (Illustrator) - not used"
+    }
+   },
+   "valueText": "highAirValue",
+   "stack": {
+    "displaySize": 340,
+    "note": "the 800x800 Knobsmith layers fill exactly the zone circle (2 x zoneRadius)",
+    "layers": [
+     {
+      "key": "couronne",
+      "rotates": true
+     },
+     {
+      "key": "centre",
+      "rotates": true
+     },
+     {
+      "key": "reflet",
+      "rotates": false
+     }
+    ],
+    "files": {
+     "1x": "assets/knob_big_1x_<layer>.png",
+     "2x": "assets/knob_big_2x_<layer>.png",
+     "master800": "assets/knob_masters/knob_<layer>_800.png"
+    },
+    "rotation": "AIR: rotationRad = 270deg*(value01-0.5) ; TRIM: rotationRad = 135deg*(dB/12) ; pivot = knob centre ; 0 = 12 h, clockwise",
+    "rules": "third_party/Knobsmith/REGLES_INTEGRATION.txt"
+   },
+   "indicator": {
+    "type": "vector ring (replaces the Knobsmith indicateur sprite)",
+    "distance": 116.03,
+    "outerRadius": 11.78,
+    "holeRadius": 5.66,
+    "rotatesWithKnob": true,
+    "drawnAfter": "reflet",
+    "colour": "same colour as the gauge tip = ramp(f) with f = value01 (AIR) or abs(dB)/12 (TRIM)",
+    "examples": "AIR 0 % #026C9B ; 50 % #0095E5 ; 100 % #00B1FF ; TRIM 0 dB #026C9B ; +-6 dB #0095E5 ; +-12 dB #00B1FF"
+   }
+  },
+  {
+   "id": "trim",
+   "param": "trim",
+   "range": [
+    -12,
+    12
+   ],
+   "unit": "dB",
+   "neutral": 0,
+   "center": [
+    2083.75,
+    1283
+   ],
+   "zoneRadius": 85,
+   "gauge": {
+    "type": "bipolar",
+    "radius": 72.25,
+    "stroke": 6,
+    "cap": "round",
+    "neutralDot": {
+     "center": [
+      2083.75,
+      1210.75
+     ],
+     "diameter": 6,
+     "color": "#026C9B"
+    },
+    "zeroState": "filled disc 6 px at 12h (2083.75,1210.75), #026C9B ; indicator same colour",
+    "colour": {
+     "mode": "gradient computed ALONG THE CURVE, as a function of the value on the full scale (not of the travelled path)",
+     "stops": [
+      [
+       0,
+       "#026C9B"
+      ],
+      [
+       0.5,
+       "#0095E5"
+      ],
+      [
+       1,
+       "#00B1FF"
+      ]
+     ],
+     "f": "AIR: value01 ; TRIM: abs(dB)/12 (symmetric, darkest at neutral)",
+     "rendering": "segments of 1.5 deg (butt caps) overlapping by 0.1 deg + round end discs; each segment solid colour = ramp(f at its mid angle)",
+     "replaces": "horizontal gradients of Breath_Grad_v004.svg (Illustrator) - not used"
+    }
+   },
+   "valueText": "trimValue",
+   "stack": {
+    "displaySize": 170,
+    "note": "the 800x800 Knobsmith layers fill exactly the zone circle (2 x zoneRadius)",
+    "layers": [
+     {
+      "key": "couronne",
+      "rotates": true
+     },
+     {
+      "key": "centre",
+      "rotates": true
+     },
+     {
+      "key": "reflet",
+      "rotates": false
+     }
+    ],
+    "files": {
+     "1x": "assets/knob_trim_1x_<layer>.png",
+     "2x": "assets/knob_trim_2x_<layer>.png",
+     "master800": "assets/knob_masters/knob_<layer>_800.png"
+    },
+    "rotation": "AIR: rotationRad = 270deg*(value01-0.5) ; TRIM: rotationRad = 135deg*(dB/12) ; pivot = knob centre ; 0 = 12 h, clockwise",
+    "rules": "third_party/Knobsmith/REGLES_INTEGRATION.txt"
+   },
+   "indicator": {
+    "type": "vector ring (replaces the Knobsmith indicateur sprite)",
+    "distance": 58.01,
+    "outerRadius": 5.89,
+    "holeRadius": 2.83,
+    "rotatesWithKnob": true,
+    "drawnAfter": "reflet",
+    "colour": "same colour as the gauge tip = ramp(f) with f = value01 (AIR) or abs(dB)/12 (TRIM)",
+    "examples": "AIR 0 % #026C9B ; 50 % #0095E5 ; 100 % #00B1FF ; TRIM 0 dB #026C9B ; +-6 dB #0095E5 ; +-12 dB #00B1FF"
+   }
+  }
+ ],
+ "knobAngles": {
+  "convention": "JUCE: radians, 0 = 12 o'clock, clockwise",
+  "startDeg": 225,
+  "sweepDeg": 270,
+  "startRad": 3.926991,
+  "endRad": 8.63938,
+  "unipolar": "endAngle = start + sweep * (value-min)/(max-min)",
+  "bipolar": "angle = start + sweep*0.5 + sweep*0.5*((value-neutral)/halfRange) ; arc is drawn from 12 o'clock (start+135deg) to that angle; at neutral only the 6 px dot is drawn",
+  "zeroValueUnipolar": "filled disc (diameter = stroke = 12 px) at the start point, #026C9B, indicator same colour",
+  "gradientRule": "gauge colour is a ramp along the curve driven by the VALUE on the full scale (026C9B -> 0095E5 at 50 % -> 00B1FF); the visible arc shows its first part ; indicator colour = colour at the tip",
+  "note": "Gauge arcs use startDeg/sweepDeg ; the knob stack rotates by (angle - 12 h) with the formulas in knobs[].stack.rotation"
+ },
+ "vu": {
+  "channels": [
+   {
+    "id": "L",
+    "slotX": 1934.5,
+    "barX": 1936.5,
+    "overlayAt": [
+     1930,
+     298
+    ]
+   },
+   {
+    "id": "R",
+    "slotX": 2195,
+    "barX": 2197,
+    "overlayAt": [
+     2190.5,
+     298
+    ]
+   }
+  ],
+  "bar": {
+   "width": 34,
+   "top": 304,
+   "bottom": 1076,
+   "cornerRadius": 5.85
+  },
+  "slot": {
+   "y": 302,
+   "width": 38,
+   "height": 776,
+   "cornerRadius": 7.85
+  },
+  "gradient": {
+   "y1": 1076,
+   "y2": 304,
+   "stops": [
+    [
+     0,
+     "#026c9b"
+    ],
+    [
+     0.5,
+     "#0095e5"
+    ],
+    [
+     0.85,
+     "#00b1ff"
+    ],
+    [
+     0.91,
+     "#01affd"
+    ],
+    [
+     0.93,
+     "#08abf6"
+    ],
+    [
+     0.94,
+     "#14a4eb"
+    ],
+    [
+     0.95,
+     "#259adc"
+    ],
+    [
+     0.96,
+     "#3b8cc7"
+    ],
+    [
+     0.97,
+     "#567cae"
+    ],
+    [
+     0.98,
+     "#776890"
+    ],
+    [
+     0.99,
+     "#9c516d"
+    ],
+    [
+     1,
+     "#c53846"
+    ],
+    [
+     1,
+     "#e5252a"
+    ]
+   ]
+  },
+  "dbToY": {
+   "type": "piecewiseLinear",
+   "points": [
+    [
+     0,
+     305.0
+    ],
+    [
+     -6,
+     424.98
+    ],
+    [
+     -12,
+     538.07
+    ],
+    [
+     -18,
+     641.47
+    ],
+    [
+     -24,
+     736.83
+    ],
+    [
+     -36,
+     900.3
+    ],
+    [
+     -48,
+     1019.88
+    ],
+    [
+     -60,
+     1075.0
+    ]
+   ],
+   "clampBelow": 1076,
+   "clampAbove": 304,
+   "note": "matches the printed graduations exactly; the formula ((db+60)/60)^1.6 used by the current Meter stays within 3.5 px of it"
+  },
+  "source": "RMS per channel (outMs[ch] -> 10*log10), as the current meter bar",
+  "example": {
+   "L_levelY": 629.0,
+   "R_levelY": 651.16
+  },
+  "overlay": {
+   "asset": "assets/vu_slot_overlay_1x.png",
+   "size": [
+    46,
+    784
+   ],
+   "rule": "draw over the filled part only (clip to y >= levelY)"
+  }
+ },
+ "led": {
+  "center": [
+   2083.75,
+   382
+  ],
+  "cutInnerRadius": 15,
+  "spriteDisplaySize": 31.2,
+  "clipRadius": 15,
+  "underlay": "baked in chassis (black disc r=16.5)",
+  "states": {
+   "off": "assets/led_off_1x.png (-2.3 stops linear)",
+   "on": "assets/led_on_1x.png"
+  },
+  "source": "processor.clipped",
+  "halo": "TBD (conditions to be defined)"
+ },
+ "buttons": [
+  {
+   "id": "power",
+   "param": "power",
+   "center": [
+    2205,
+    90
+   ],
+   "hit": {
+    "x": 2135,
+    "y": 52.5,
+    "w": 140,
+    "h": 75,
+    "r": 37.5
+   },
+   "icon": "assets/icon_power.svg",
+   "kind": "toggle",
+   "default": "on"
+  },
+  {
+   "id": "link",
+   "param": "link",
+   "center": [
+    926.25,
+    1368
+   ],
+   "hit": {
+    "x": 856.25,
+    "y": 1330.5,
+    "w": 140,
+    "h": 75,
+    "r": 37.5
+   },
+   "icon": "assets/icon_link.svg",
+   "kind": "toggle",
+   "default": "off"
+  },
+  {
+   "id": "x2",
+   "param": "quality",
+   "center": [
+    2083.75,
+    1603.13
+   ],
+   "hit": {
+    "x": 2013.75,
+    "y": 1565.63,
+    "w": 140,
+    "h": 75,
+    "r": 37.5
+   },
+   "icon": "assets/icon_oversampling.svg",
+   "kind": "TO CONFIRM (see doc)",
+   "default": "off"
+  }
+ ],
+ "buttonAnimation": {
+  "variant": "soft press",
+  "spring": {
+   "stiffness": 520,
+   "damping": 36,
+   "mass": 1
+  },
+  "depth": 0.55,
+  "scaleAtFullPress": 0.985,
+  "shift": 0,
+  "colourEase": 14,
+  "iconColours": {
+   "inactive": "#6C6E70",
+   "active": "#0095E5"
+  },
+  "frames": {
+   "asset": "assets/button_frames_1x.png",
+   "frameSize": [
+    180,
+    115
+   ],
+   "count": 9,
+   "anchor": [
+    90,
+    57.5
+   ],
+   "pressValues": [
+    0.0,
+    0.125,
+    0.25,
+    0.375,
+    0.5,
+    0.625,
+    0.75,
+    0.875,
+    1.0
+   ],
+   "meta": [
+    {
+     "index": 0,
+     "press": 0.0,
+     "surfaceScale": 10.0,
+     "shadowOffset": 2.5,
+     "shadowOpacity": 0.28,
+     "darkOverlay": 0.0,
+     "scale": 1.0
+    },
+    {
+     "index": 1,
+     "press": 0.125,
+     "surfaceScale": 9.588,
+     "shadowOffset": 2.362,
+     "shadowOpacity": 0.264,
+     "darkOverlay": 0.005,
+     "scale": 0.99813
+    },
+    {
+     "index": 2,
+     "press": 0.25,
+     "surfaceScale": 9.175,
+     "shadowOffset": 2.225,
+     "shadowOpacity": 0.247,
+     "darkOverlay": 0.01,
+     "scale": 0.99625
+    },
+    {
+     "index": 3,
+     "press": 0.375,
+     "surfaceScale": 8.762,
+     "shadowOffset": 2.087,
+     "shadowOpacity": 0.231,
+     "darkOverlay": 0.014,
+     "scale": 0.99438
+    },
+    {
+     "index": 4,
+     "press": 0.5,
+     "surfaceScale": 8.35,
+     "shadowOffset": 1.95,
+     "shadowOpacity": 0.215,
+     "darkOverlay": 0.019,
+     "scale": 0.9925
+    },
+    {
+     "index": 5,
+     "press": 0.625,
+     "surfaceScale": 7.938,
+     "shadowOffset": 1.812,
+     "shadowOpacity": 0.198,
+     "darkOverlay": 0.024,
+     "scale": 0.99062
+    },
+    {
+     "index": 6,
+     "press": 0.75,
+     "surfaceScale": 7.525,
+     "shadowOffset": 1.675,
+     "shadowOpacity": 0.182,
+     "darkOverlay": 0.029,
+     "scale": 0.98875
+    },
+    {
+     "index": 7,
+     "press": 0.875,
+     "surfaceScale": 7.112,
+     "shadowOffset": 1.538,
+     "shadowOpacity": 0.165,
+     "darkOverlay": 0.034,
+     "scale": 0.98687
+    },
+    {
+     "index": 8,
+     "press": 1.0,
+     "surfaceScale": 6.7,
+     "shadowOffset": 1.4,
+     "shadowOpacity": 0.149,
+     "darkOverlay": 0.039,
+     "scale": 0.985
+    }
+   ]
+  },
+  "rules": [
+   "press target = 1 while mouse is down inside the hit area, else 0",
+   "semi-implicit Euler: v += (k*(target-p) - c*v)*dt ; p += v*dt ; dt clamped to 1/30 s",
+   "frame index = clamp(p,0,1)*8 ; blend the two nearest frames",
+   "toggle on mouseUp inside the hit area only",
+   "icon colour = mix(inactive, active, c) with c easing to state at rate 14/s"
+  ]
+ },
+ "dynamicTexts": [
+  {
+   "id": "midAirValue",
+   "sample": "50%",
+   "font": "Poppins-Medium",
+   "sizePx": 30,
+   "trackingEm": 0.03,
+   "trackingPx": 0.9,
+   "color": "#0095E5",
+   "align": "inkCenter",
+   "centerX": 572.5,
+   "baselineY": 1642.0,
+   "note": "format to confirm: \"50%\" in the mockup, \"50 %\" in the current editor",
+   "sampleInkWidthPx": 60.54,
+   "sampleInkHeightPx": 22.65
+  },
+  {
+   "id": "highAirValue",
+   "sample": "50%",
+   "font": "Poppins-Medium",
+   "sizePx": 30,
+   "trackingEm": 0.03,
+   "trackingPx": 0.9,
+   "color": "#0095E5",
+   "align": "inkCenter",
+   "centerX": 1280,
+   "baselineY": 1642.0,
+   "note": "",
+   "sampleInkWidthPx": 60.54,
+   "sampleInkHeightPx": 22.65
+  },
+  {
+   "id": "trimValue",
+   "sample": "0 dB",
+   "font": "Poppins-Medium",
+   "sizePx": 30,
+   "trackingEm": 0.03,
+   "trackingPx": 0.9,
+   "color": "#0095E5",
+   "align": "inkCenter",
+   "centerX": 2083.75,
+   "baselineY": 1457.0,
+   "note": "signed format to confirm (e.g. +1.5 dB)",
+   "sampleInkWidthPx": 65.7,
+   "sampleInkHeightPx": 22.53
+  },
+  {
+   "id": "peakValue",
+   "sample": "0.9%",
+   "font": "Poppins-Medium",
+   "sizePx": 30,
+   "trackingEm": 0,
+   "trackingPx": 0,
+   "color": "#E5252A",
+   "align": "inkCenter",
+   "centerX": 2083.75,
+   "baselineY": 511.85,
+   "note": "mockup shows \"0.9%\" ; the current meter shows a dB value -> confirm",
+   "sampleInkWidthPx": 66.27,
+   "sampleInkHeightPx": 22.77
+  },
+  {
+   "id": "rmsValue",
+   "sample": "-17.8",
+   "font": "Poppins-Medium",
+   "sizePx": 30,
+   "trackingEm": 0,
+   "trackingPx": 0,
+   "color": "#E5252A",
+   "align": "inkCenter",
+   "centerX": 2083.75,
+   "baselineY": 623.54,
+   "note": "",
+   "sampleInkWidthPx": 66.81,
+   "sampleInkHeightPx": 22.8
+  }
+ ],
+ "staticTextsBakedInChassis": [
+  "MID AIR",
+  "HIGH AIR",
+  "TRIM",
+  "LINK",
+  "SAMPLE",
+  "PEAK",
+  "RMS",
+  "CLIP",
+  "L",
+  "R",
+  "dBFS",
+  "AIR",
+  "OUTPUT",
+  "PRESENCE - 3/9 kHz",
+  "AIR - 9 kHz +",
+  "VU graduations",
+  "logos"
+ ],
+ "fonts": {
+  "Poppins-Regular": "fonts/Poppins-Regular.ttf",
+  "Poppins-Medium": "fonts/Poppins-Medium.ttf",
+  "Poppins-Bold": "fonts/Poppins-700.ttf",
+  "license": "SIL OFL 1.1"
+ },
+ "presetsPill": {
+  "recess": {
+   "x": 1029.5,
+   "y": 54.5,
+   "w": 786,
+   "h": 71,
+   "r": 35.5
+  },
+  "note": "recess only in the chassis; text/arrows/status to be drawn by code (not yet designed)"
+ },
+ "mainScreen": {
+  "rect": {
+   "x": 77,
+   "y": 242,
+   "w": 1698.5,
+   "h": 896,
+   "r": 19.05
+  },
+  "note": "black glass baked in chassis (with global reflection); real content (animated Screen component) drawn under a reflection overlay to be exported later"
+ }
+}

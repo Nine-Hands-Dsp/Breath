@@ -163,7 +163,8 @@ void BreathProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi
             float* o = buffer.getWritePointer (c);
             const double d = dryDl[c].push (dry.getSample (c, i));
             const double wet = (double) o[i] * trimSm;
-            const double y = d + powerSm * (fade * wet - d);
+            const double on = d + fade * (wet - d);                      // après un changement de suréchantillonnage : fondu depuis le direct
+            const double y = d + powerSm * (on - d);
             o[i] = (float) y;
             pk[c] = jmax (pk[c], (float) std::abs (y));
             ms[c] += y * y;
@@ -177,7 +178,12 @@ void BreathProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi
     {
         const int sc = numCh > 1 ? c : 0;
         maxAtomic (outPeak[c], pk[sc]);
-        outMs[c] = outMs[c].load() + (float) ms[sc];
+        // somme ajoutée sans perte si l'interface lit en même temps (compare-exchange) ;
+        // interface fermée : on ne garde qu'environ la dernière seconde (la première lecture reste juste)
+        float o = outMs[c].load();
+        const bool tooLong = outMsCount[c].load() > (int) sr;
+        while (! outMs[c].compare_exchange_weak (o, (tooLong ? o * 0.5f : o) + (float) ms[sc])) {}
+        if (tooLong) outMsCount[c] = outMsCount[c].load() / 2;
         outMsCount[c] += n;
     }
     if (clip) clipped = true;
@@ -278,13 +284,17 @@ static bool isPresetParam (const String& id) { return id != "power" && id != "qu
 void BreathProcessor::loadFactoryPreset (int index)
 {
     const auto& fp = factoryPresets()[(size_t) jlimit (0, (int) factoryPresets().size() - 1, index)];
+    // chaque réglage passe DIRECTEMENT à sa valeur finale (valeur du preset, sinon défaut) : jamais d'état intermédiaire
     for (auto* p : getParameters())
         if (auto* wp = dynamic_cast<RangedAudioParameter*> (p))
             if (isPresetParam (wp->paramID))
-                wp->setValueNotifyingHost (wp->getDefaultValue());
-    for (const auto& kv : fp.values)
-        if (auto* p = apvts.getParameter (kv.first))
-            p->setValueNotifyingHost (p->convertTo0to1 (kv.second));
+            {
+                float v = wp->getDefaultValue();
+                for (const auto& kv : fp.values)
+                    if (wp->paramID == kv.first) v = wp->convertTo0to1 (kv.second);
+                if (std::abs (wp->getValue() - v) > 1.0e-7f) wp->setValueNotifyingHost (v);
+            }
+    ++presetSerial;
     lastMid = apvts.getParameter ("midAir")->getValue();     // le chargement ne déclenche pas LINK
     lastHigh = apvts.getParameter ("highAir")->getValue();
     currentPreset = index;
@@ -313,6 +323,7 @@ void BreathProcessor::loadPresetTree (const ValueTree& t, const String& name)
     presetName = name;
     currentPreset = -1;
     presetDirty = false;
+    ++presetSerial;
 }
 
 //==============================================================================
@@ -346,6 +357,7 @@ void BreathProcessor::setStateInformation (const void* data, int size)
         currentPreset = (int) t.getProperty ("preset", 0);
         presetName   = t.getProperty ("presetName", "Default").toString();
         presetDirty  = (bool) t.getProperty ("presetDirty", false);
+        ++presetSerial;
         lastMid = lastHigh = -1.0f;
         for (auto& x : ccMap) x = -1;
         for (auto& e : StringArray::fromTokens (t.getProperty ("midiMap").toString(), ";", ""))
