@@ -46,7 +46,7 @@ namespace
 
 //==============================================================================
 //  Potard : pile Knobsmith (couronne, centre : tournent ; reflet : fixe) + repère vectoriel qui tourne
-//  + jauge à dégradé le long de la courbe. Flou de mouvement du repère selon la vitesse de rotation.
+//  + jauge à dégradé le long de la courbe. Aucun flou de mouvement.
 //==============================================================================
 Knob::Knob (BreathEditor& e, const BreathSkin::KnobGeom& g, bool bip, int set)
     : geom (g), ed (e), bipolar (bip), spriteSet (set) {}
@@ -56,7 +56,7 @@ void Knob::attach (RangedAudioParameter* p)
     param = p;
     att = std::make_unique<ParameterAttachment> (*p, [this] (float v) { norm = param->convertTo0to1 (v); repaint(); });
     att->sendInitialUpdate();
-    shownRot = prevRot = rotation();
+    shownRot = rotation();
 }
 
 float Knob::value() const { return param != nullptr ? param->convertFrom0to1 (norm) : 0.0f; }
@@ -86,14 +86,9 @@ bool Knob::hitTest (int x, int y)
 
 void Knob::tick()
 {
-    shownRot = rotation();
-    const float step = MathConstants<float>::twoPi / 40.0f;
-    const float t = std::abs (shownRot - prevRot) / step;
-    if (std::abs (shownRot - prevRot) > 1.0e-5f) blurDir = shownRot > prevRot ? -1.0f : 1.0f;
-    prevRot = shownRot;
-    const float lvl = jlimit (0.0f, 1.6f, (t - 0.15f) / 0.6f);
-    const float nb = lvl >= blur ? lvl : blur * 0.6f;                     // montée immédiate, retombée x 0,6 par image
-    if (std::abs (nb - blur) > 0.002f || (nb < 0.01f && blur > 0.0f)) { blur = nb < 0.01f ? 0.0f : nb; repaint(); }
+    // pas de flou de mouvement (règle NINE HANDS, déc. 2026) : on redessine seulement si l'angle change
+    const float r = rotation();
+    if (std::abs (r - shownRot) > 1.0e-5f) { shownRot = r; repaint(); }
 
     // calques réduits une fois à leur taille réelle à l'écran (la rotation se fait ensuite à 1:1, net)
     const float k = ed.deviceScale();
@@ -126,20 +121,14 @@ void Knob::paint (Graphics& g)
     place (sprites.centre, true);
     place (sprites.reflet, false);                                                 // FIXE : éclairage en haut à gauche
 
-    // rond repère (tourne avec la couronne et le centre) ; flou de mouvement le long de la rotation
-    const Colour ic = bipolar ? BreathSkin::trimIndicatorColour (value()) : BreathSkin::gaugeRamp (norm);
-    const float bl = jmin (blur, 1.6f);
-    const int copies = bl > 0.01f ? 1 + (int) std::ceil (bl * 6.0f) : 1;
-    const float spread = bl * MathConstants<float>::twoPi / 40.0f;
-    for (int i = copies - 1; i >= 0; --i)
+    // rond repère (tourne avec la couronne et le centre), net
     {
-        const float off = copies > 1 ? blurDir * spread * (float) i / (float) (copies - 1) : 0.0f;
-        const float a = i == 0 ? 1.0f : 0.55f * (1.0f - (float) i / (float) copies);
+        const Colour ic = bipolar ? BreathSkin::trimIndicatorColour (value()) : BreathSkin::gaugeRamp (norm);
         const Point<float> pc (k.centre.x, k.centre.y - k.indDist);
         const float d = k.indOuter + k.indHole;
         Path ring; ring.addEllipse (pc.x - d * 0.5f, pc.y - d * 0.5f, d, d);
-        ring.applyTransform (AffineTransform::rotation (shownRot + off, k.centre.x, k.centre.y));
-        g.setColour (ic.withMultipliedAlpha (a));
+        ring.applyTransform (rot);
+        g.setColour (ic);
         g.strokePath (ring, PathStrokeType (k.indOuter - k.indHole));
     }
 
@@ -388,14 +377,14 @@ BreathEditor::BreathEditor (BreathProcessor& p)
     linkBtn  = makeBtn (Drawable::createFromImageData (icon_link_svg, icon_link_svgSize), { 926.25f, 1368.0f });
     osBtn    = makeBtn (nullptr, { 2083.75f, 1603.13f });
     osBtn->labelFace = fonts.med;
-    osBtn->label = String (BreathProcessor::osFactor ((int) proc.prm.quality->load())) + "X";
+    osBtn->label = osLabel();
+    osBtn->setState ((int) proc.prm.quality->load() > 0, false);
     powerBtn->setState (proc.prm.power->load() > 0.5f, false);
     linkBtn->setState (proc.prm.link->load() > 0.5f, false);
     powerBtn->onToggle = [this] (bool) { toggleParam ("power"); };
     linkBtn->onToggle  = [this] (bool) { toggleParam ("link"); };
-    osBtn->onToggle    = [this] (bool)                                   // 1X -> 2X -> 4X -> 1X ; le libellé reste gris (pas d'état allumé)
+    osBtn->onToggle    = [this] (bool)                                   // OFF (gris) -> 2X (bleu) -> 4X (bleu) -> OFF
     {
-        osBtn->setState (false, false);
         proc.setParam ("quality", (float) (((int) proc.prm.quality->load() + 1) % 3));
     };
     powerBtn->onRightClick = [this] { showParamMidiMenu (proc.apvts.getParameter ("power"), "Power"); };
@@ -457,7 +446,10 @@ Image BreathEditor::fit (const Image& src, int w, int h) const
 
 float BreathEditor::deviceScale() const
 {
-    return renderScale > 0.0f ? renderScale : jmax (1.0f, Component::getApproximateScaleFactorForComponent (this));
+    if (renderScale > 0.0f) return renderScale;
+    // échelle réelle du contexte de dessin (DPI Windows / Retina), relevée dans paint() : sinon les calques
+    // seraient agrandis à l'affichage (bords des potards et du châssis pixelisés)
+    return jmax (1.0f, paintScale > 0.0f ? paintScale : Component::getApproximateScaleFactorForComponent (this));
 }
 
 void BreathEditor::rebuildBackground()
@@ -466,6 +458,17 @@ void BreathEditor::rebuildBackground()
     const float k = deviceScale();
     bg = fit (chassis2x, (int) std::ceil (getWidth() * k), (int) std::ceil (getHeight() * k));
     bgScale = k;
+
+    // petites pièces @2x réduites une fois à leur taille réelle (dessinées ensuite à 1:1, bords nets)
+    const float pk = sc() * k;
+    auto px = [pk] (float designPx) { return jmax (2, roundToInt (designPx * pk)); };
+    std::vector<Image> fr;
+    for (int i = 0; i < 9; ++i)
+        fr.push_back (fit (frames.getClippedImage ({ i * 360, 0, 360, 230 }), px (180.0f), px (115.0f)));
+    for (auto* b : { powerBtn.get(), linkBtn.get(), osBtn.get() }) if (b != nullptr) b->setFrameCache (fr);
+    ledOffFit = fit (ledOff, px (31.2f), px (31.2f));
+    ledOnFit  = fit (ledOn,  px (31.2f), px (31.2f));
+    vuFit     = fit (vuOverlay, px (46.0f), px (784.0f));
     repaint();
 }
 
@@ -479,6 +482,7 @@ String BreathEditor::rmsText() const  { const float r = jmax (rmsDb[0], rmsDb[1]
 void BreathEditor::paint (Graphics& g)
 {
     lastPaint = nowS(); pendingSince = 0;
+    paintScale = g.getInternalContext().getPhysicalPixelScaleFactor();   // relevé seulement : le timer reconstruit
     const float s = sc();
     g.fillAll (Colour (0xfff1f1f2));
     g.setOpacity (1.0f);
@@ -491,8 +495,8 @@ void BreathEditor::paint (Graphics& g)
 
     // VU (RMS par canal) et LED CLIP
     g.setOpacity (1.0f);
-    BreathSkin::drawVuBar (g, 1936.5f, { 1930.0f, 298.0f }, vuOverlay, shownRms[0]);
-    BreathSkin::drawVuBar (g, 2197.0f, { 2190.5f, 298.0f }, vuOverlay, shownRms[1]);
+    BreathSkin::drawVuBar (g, 1936.5f, { 1930.0f, 298.0f }, vuFit.isValid() ? vuFit : vuOverlay, shownRms[0]);
+    BreathSkin::drawVuBar (g, 2197.0f, { 2190.5f, 298.0f }, vuFit.isValid() ? vuFit : vuOverlay, shownRms[1]);
     if (ledShown)
     {
         Graphics::ScopedSaveState s2 (g);
@@ -501,7 +505,7 @@ void BreathEditor::paint (Graphics& g)
         g.fillEllipse (2083.75f - 34.0f, 382.0f - 34.0f, 68.0f, 68.0f);
     }
     g.setOpacity (1.0f);
-    BreathSkin::drawLed (g, ledOff, ledShown, ledOn);
+    BreathSkin::drawLed (g, ledOffFit.isValid() ? ledOffFit : ledOff, ledShown, ledOnFit.isValid() ? ledOnFit : ledOn);
 
     // valeurs (Poppins Medium 30 px, centrées sur l'encre)
     BreathSkin::drawInkCentredText (g, midKnob.valueText(),  med, 30.0f, 0.9f, 572.5f,   1642.0f, col::accent);
@@ -667,7 +671,7 @@ void BreathEditor::showMainMenu()
     pres.addItem (91, "Load preset...");
     const double fs = jmax (1.0, proc.currentRate.load());
     for (int i = 0; i < 3; ++i)
-        os.addItem (110 + i, String (BreathProcessor::osFactor (i)) + "x   (" + String (1000.0 * proc.latencyFor (i) / fs, 2) + " ms)", true, (int) proc.prm.quality->load() == i);
+        os.addItem (110 + i, (i == 0 ? String ("Off") : String (BreathProcessor::osFactor (i)) + "x") + "   (" + String (1000.0 * proc.latencyFor (i) / fs, 2) + " ms)", true, (int) proc.prm.quality->load() == i);
     midi.addItem (160, "Right-click a knob or button to learn", false, false);
     if (proc.learnParam.load() >= 0) midi.addItem (161, "Cancel MIDI learn");
     midi.addItem (162, "Clear all MIDI");
@@ -861,7 +865,8 @@ void BreathEditor::timerCallback()
     // boutons
     powerBtn->setState (proc.prm.power->load() > 0.5f);
     linkBtn->setState (proc.prm.link->load() > 0.5f);
-    const String osl = String (BreathProcessor::osFactor ((int) proc.prm.quality->load())) + "X";
+    osBtn->setState ((int) proc.prm.quality->load() > 0, isShowing());
+    const String osl = osLabel();
     if (osl != osBtn->label) { osBtn->label = osl; osBtn->repaint(); }
 
     if (proc.glowIdx.load() != lastGlow) { lastGlow = proc.glowIdx.load(); askRepaint (getLocalBounds()); screen.repaint(); }

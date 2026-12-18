@@ -58,7 +58,7 @@ namespace BreathUi
         bool bipolar;
         int spriteSet;                            // 0 = MID/HIGH AIR, 1 = TRIM
         std::unique_ptr<ParameterAttachment> att;
-        float norm = 0.0f, dragStart = 0.0f, shownRot = 0.0f, prevRot = 0.0f, blur = 0.0f, blurDir = 1.0f;
+        float norm = 0.0f, dragStart = 0.0f, shownRot = 0.0f;
         bool dragging = false;
         BreathSkin::KnobSprites sprites;          // calques réduits à la taille réelle à l'écran
         int spritePx = 0;
@@ -117,6 +117,8 @@ public:
     // sprites partagés (jeu @2x, réduits à la taille de l'écran par les potards)
     juce::Image knobBig[3], knobTrim[3];
     juce::Image fit (const juce::Image& src, int w, int h) const;   // réduction de qualité (par moitiés successives)
+    float paintScale = 0.0f;                            // échelle du contexte de dessin, relevée dans paint()
+    juce::String osLabel() const { const int q = (int) proc.prm.quality->load(); return q <= 0 ? "OFF" : juce::String (BreathProcessor::osFactor (q)) + "X"; }
     float renderScale = 0.0f;                           // outil de captures : échelle d'écran imposée (0 = celle de l'écran)
     float deviceScale() const;
 
@@ -139,6 +141,7 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
 
     juce::Image chassis2x, vuOverlay, ledOff, ledOn, frames;
+    juce::Image ledOffFit, ledOnFit, vuFit;             // réduites à la taille réelle à l'écran (timer)
     juce::Image bg;                                     // châssis à la taille physique
     int resizeSettle = 0;
     float bgScale = 0.0f;
