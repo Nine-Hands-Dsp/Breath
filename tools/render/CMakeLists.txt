@@ -6,7 +6,20 @@ add_subdirectory(${JUCE_DIR} JUCE)
 set(W ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 file(STRINGS ${W}/CMakeLists.txt BR_PRJ REGEX "^project\\(Breath VERSION")
 string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" BR_VER "${BR_PRJ}")
-juce_add_binary_data(BreathAssets SOURCES ${W}/logo/NineHandsLogoBlack.svg
+juce_add_binary_data(BreathAssets SOURCES
+  ${W}/assets/chassis_2x.png
+  ${W}/assets/button_frames_2x.png
+  ${W}/assets/vu_slot_overlay_2x.png
+  ${W}/assets/led_off_2x.png
+  ${W}/assets/led_on_2x.png
+  ${W}/assets/knob_big_2x_couronne.png
+  ${W}/assets/knob_big_2x_centre.png
+  ${W}/assets/knob_big_2x_reflet.png
+  ${W}/assets/knob_trim_2x_couronne.png
+  ${W}/assets/knob_trim_2x_centre.png
+  ${W}/assets/knob_trim_2x_reflet.png
+  ${W}/assets/icon_power.svg
+  ${W}/assets/icon_link.svg
   ${W}/fonts/Poppins-Regular.ttf ${W}/fonts/Poppins-Medium.ttf ${W}/fonts/Poppins-Bold.ttf ${W}/fonts/IBMPlexMono-SemiBold.ttf)
 juce_add_console_app(BreathRender PRODUCT_NAME "BreathRender")
 target_sources(BreathRender PRIVATE main.cpp ${W}/PluginProcessor.cpp ${W}/PluginEditor.cpp ${W}/WindowMinSize.cpp)

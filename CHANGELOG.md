@@ -1,5 +1,30 @@
 # Breath - historique des modifications
 
+## 1.1.0 (18 déc. 2026)
+Demande : « voici le nouveau design, profite-en pour voir si le code audio ou DSP a besoin d'amélioration ou de correction de bug » (paquet Breath UI v6).
+
+Interface (nouveau design, rendu vérifié contre la référence Breath_Render_v035 : écart moyen 0,4 / 255 hors écran et VU)
+- Châssis du design en image (jeu @2x réduit une fois à la résolution réelle de l'écran, reconstruit par le timer, jamais dans paint).
+- Fenêtre au ratio du design 2350 x 1800 : 60 % = 705 x 540 (taille par défaut et minimale), 75 % = 881 x 675, 100 % = 1175 x 900, jusqu'à 150 %. Les hauteurs ne changent pas.
+- Potards MID AIR, HIGH AIR et TRIM : pile Knobsmith (couronne et centre tournent, reflet fixe éclairé en haut à gauche), rond repère vectoriel de la couleur de la jauge, flou de mouvement du repère selon la vitesse, jauges à dégradé calculé le long de la courbe (026C9B > 0095E5 > 00B1FF ; TRIM bipolaire depuis 12 h). Calques réduits à la taille de l'écran avant rotation (net à toutes les tailles).
+- Boutons POWER, LINK et 2X à ressort (« pression douce », 9 images), bascule au relâchement ; clic droit sur POWER / LINK = MIDI Learn. Le bouton 2X fait défiler 1X > 2X > 4X (libellé dynamique) ; clic droit = menu principal.
+- VU de sortie RMS (gauche / droite) avec le dégradé et les graduations du design, PEAK (crête maxi, en dBFS) et RMS en chiffres, LED CLIP (allumée 1,5 s après un écrêtage, halo dosé par Glow). Un clic dans la zone OUTPUT remet PEAK et CLIP à zéro.
+- Textes dynamiques en Poppins Medium 30 px centrés sur l'encre (« 50% », « 0 dB », « +1.5 dB »).
+- Barre de presets dans l'écran du haut ; la ligne d'état remplace le nom pendant 2,5 s (jamais les deux en même temps).
+- Écran « air » animé conservé, dessiné dans le grand verre noir du design.
+- Le texte « OVERSAMPLING 2X », l'ancien vu-mètre (trait de crête, maintien, zone ambre) et le logo vectoriel (désormais dans le châssis) sont retirés.
+
+Audio / DSP (relecture complète du moteur, mesures identiques à la 1.0.x : +10 / +12 dB sur les détails faibles, ~+2 dB sur les aigus forts, 0,000 dB à 0 %)
+- Changement de suréchantillonnage : le son repartait du silence pendant 30 ms (trou audible) ; il part maintenant du signal direct.
+- Changement de preset : les réglages passaient d'abord tous à leur valeur par défaut puis à celle du preset (un bloc audio intermédiaire, creux de niveau). Chaque réglage va maintenant directement à sa valeur finale ; seuls ceux qui changent sont envoyés à l'hôte.
+- Changement de preset détecté par un compteur du processeur (presetSerial) au lieu de « plus de 2 réglages dans la même image » : plus d'étoile « modifié » ni de ligne d'état parasite, même si un preset ne change qu'un ou deux réglages.
+- Mesure RMS : interface fermée, la somme s'accumulait sans fin (première valeur fausse à l'ouverture) ; elle est bornée à environ la dernière seconde, et l'ajout se fait sans perte quand l'interface lit en même temps.
+
+Projet
+- JUCE 8.0.15 téléchargé en zip (plus de clonage git), ou dossier JUCE/ local, ou -DJUCE_DIR.
+- Scripts build_windows.bat (option install) et build_macos.sh ; résultat dans dist/Breath.vst3.
+- Workflow GitHub : plus d'étape notice (la notice reste en local).
+
 ## 1.0.3 (6 déc. 2026)
 - Changement de preset (flèches, menu, A / B, MIDI) : le nom du preset s'affiche tout de suite, sans ligne d'état d'un réglage ni étoile « modifié » (plus de 2 réglages qui bougent dans la même image = changement de preset).
 

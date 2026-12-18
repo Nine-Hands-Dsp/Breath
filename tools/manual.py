@@ -24,37 +24,37 @@ for n, f, d in (("Pop", "Poppins-Regular", FONTS), ("PopL", "Poppins-Light", FON
                 ("Title", "BarlowCondensed-ExtraBold", FONTS2)):
     pdfmetrics.registerFont(TTFont(n, os.path.join(d, f + ".ttf")))
 
-ACC = colors.HexColor("#2F9BE8"); ACC_L = colors.HexColor("#7CC8FF")        # bleu ciel « air » de Breath
+ACC = colors.HexColor("#0095E5"); ACC_L = colors.HexColor("#00B1FF")        # bleu de Breath (design v6)
 DARK = colors.HexColor("#1A1C22"); GREY = colors.HexColor("#646B76"); LIGHT = colors.HexColor("#E8F3FC")
 LOGO_PNG = os.path.join(TMP, "nine_hands_logo_blanc.png")
 subprocess.run(["rsvg-convert", "-w", "1200", os.path.join(ROOT, "tools", "fonts_notice", "NineHandsLogoWhite.svg"), "-o", LOGO_PNG], check=True)
 
 def shot(name): return Image.open(os.path.join(SHOTS, name)).convert("RGB")
 src = shot("breath_overview.png")
-k = src.width / 780.0                                  # repère de l'interface : 780 x 540 unités (taille 60 %)
+k = src.width / 2350.0                                 # repère du design : 2350 x 1800 px
 
 # ---------- capture annotée ----------
-marks = [(1, 352, 27), (2, 646, 27), (3, 752, 50), (4, 308, 90), (5, 206, 104), (6, 410, 104), (7, 104, 222), (8, 166, 282),
-         (9, 128, 372), (10, 308, 388), (11, 488, 372), (12, 718, 66), (13, 646, 416)]
+marks = [(1, 985, 90), (2, 2205, 170), (3, 925, 300), (4, 440, 320), (5, 1500, 320), (6, 340, 760), (7, 480, 860),
+         (8, 330, 1210), (9, 926, 1250), (10, 1480, 1210), (11, 1840, 240), (12, 2083, 260), (13, 1960, 1180), (14, 1940, 1520)]
 ann = src.copy(); dr = ImageDraw.Draw(ann)
-fnt = ImageFont.truetype(os.path.join(FONTS, "Poppins-Bold.ttf"), 22)
+fnt = ImageFont.truetype(os.path.join(FONTS, "Poppins-Bold.ttf"), 26)
 for n, x, y in marks:
-    cx, cy, r = x * k, y * k, 17
-    dr.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 255, 255), outline=(47, 155, 232), width=4)
+    cx, cy, r = x * k, y * k, 21
+    dr.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 255, 255), outline=(0, 149, 229), width=4)
     dr.text((cx, cy + 1), str(n), font=fnt, fill=(20, 80, 130), anchor="mm")
 annotated = os.path.join(TMP, "annotated.png"); ann.save(annotated)
 
 def crop_u(im, box): return im.crop(tuple(int(v * k) for v in box))
 bars = os.path.join(TMP, "bars.png")
-a = crop_u(src, (362, 12, 610, 42)); b = crop_u(shot("breath_status.png"), (362, 12, 610, 42))
+a = crop_u(src, (1020, 45, 1826, 136)); b = crop_u(shot("breath_status.png"), (1020, 45, 1826, 136))
 st_img = Image.new("RGB", (a.width, a.height * 2 + 12), (255, 255, 255)); st_img.paste(a, (0, 0)); st_img.paste(b, (0, a.height + 12)); st_img.save(bars)
-screen = os.path.join(TMP, "screen.png"); crop_u(src, (20, 68, 596, 344)).save(screen)
-knobs = os.path.join(TMP, "knobs.png"); crop_u(shot("breath_link.png"), (110, 344, 506, 522)).save(knobs)
-meters = os.path.join(TMP, "meters.png"); crop_u(src, (614, 54, 770, 530)).save(meters)
+screen = os.path.join(TMP, "screen.png"); crop_u(src, (66, 230, 1786, 1150)).save(screen)
+knobs = os.path.join(TMP, "knobs.png"); crop_u(shot("breath_link.png"), (370, 1160, 1490, 1620)).save(knobs)
+meters = os.path.join(TMP, "meters.png"); crop_u(src, (1840, 170, 2340, 1660)).save(meters)
 
 # ---------- couverture : fenêtre détourée (coins arrondis) sur fond noir, reflet au sol, halo bleu très doux ----------
 cutw, cuth = src.size
-rmask = Image.new("L", src.size, 0); ImageDraw.Draw(rmask).rounded_rectangle((0, 0, cutw - 1, cuth - 1), radius=int(16 * k), fill=255)
+rmask = Image.new("L", src.size, 0); ImageDraw.Draw(rmask).rounded_rectangle((0, 0, cutw - 1, cuth - 1), radius=int(30 * k), fill=255)
 cut = Image.new("RGBA", src.size, (0, 0, 0, 0)); cut.paste(src, (0, 0), rmask)
 cw, ch = cut.size
 pad = int(cw * 0.10)
@@ -130,25 +130,26 @@ f.append(P("3. Vue d'ensemble", "h1"))
 f.append(img(annotated, W)); f.append(Spacer(1, 3 * mm))
 ov = [["N°", "Élément", "Rôle"],
       ["1", "Barre de presets", "Flèches : preset précédent / suivant ; clic sur le nom : liste des presets. Devient la ligne d'état pendant un réglage (section 8)."],
-      ["2", "Suréchantillonnage", "Rappel du facteur choisi dans le menu clic droit (1x, 2x, 4x)."],
-      ["3", "Power", "Allume ou contourne Breath, en fondu, sans décalage."],
-      ["4", "Écran « air »", "Ce que fait Breath en direct (section 5)."],
-      ["5", "MID AIR ADDED", "Air ajouté en ce moment dans la bande de présence."],
-      ["6", "HIGH AIR ADDED", "Air ajouté en ce moment au-dessus de 9 kHz."],
-      ["7", "Arc des aigus", "Niveau des aigus (au-dessus de 3 kHz) avec sa comète lumineuse."],
-      ["8", "Arcs intérieurs", "Air ajouté par MID (bleu) et HIGH (bleu clair), de 0 à +12 dB."],
-      ["9", "MID AIR", "Quantité de présence, 0 à 100 % (section 4)."],
-      ["10", "LINK", "Fait bouger MID AIR et HIGH AIR ensemble (section 4)."],
-      ["11", "HIGH AIR", "Quantité d'air, 0 à 100 % (section 4)."],
-      ["12", "OUTPUT", "Vumètre de sortie : crête, RMS, crête maximale, témoin d'écrêtage (section 6)."],
-      ["13", "TRIM", "Volume de sortie, −12 à +12 dB."]]
+      ["2", "POWER", "Allume ou contourne Breath, en fondu, sans décalage. Clic droit : MIDI Learn."],
+      ["3", "Écran « air »", "Ce que fait Breath en direct (section 5)."],
+      ["4", "MID AIR ADDED", "Air ajouté en ce moment dans la bande de présence."],
+      ["5", "HIGH AIR ADDED", "Air ajouté en ce moment au-dessus de 9 kHz."],
+      ["6", "Arc des aigus", "Niveau des aigus (au-dessus de 3 kHz) avec sa comète lumineuse."],
+      ["7", "Arcs intérieurs", "Air ajouté par MID (bleu) et HIGH (bleu clair), de 0 à +12 dB."],
+      ["8", "MID AIR", "Quantité de présence, 0 à 100 % (section 4)."],
+      ["9", "LINK", "Fait bouger MID AIR et HIGH AIR ensemble (section 4). Clic droit : MIDI Learn."],
+      ["10", "HIGH AIR", "Quantité d'air, 0 à 100 % (section 4)."],
+      ["11", "OUTPUT", "Vumètre de sortie RMS, gauche et droite (section 6)."],
+      ["12", "CLIP, PEAK, RMS", "Témoin d'écrêtage, crête maximale et niveau RMS en chiffres (section 6)."],
+      ["13", "TRIM", "Volume de sortie, −12 à +12 dB."],
+      ["14", "2X / SAMPLE", "Suréchantillonnage : chaque clic passe à 1X, 2X puis 4X."]]
 f.append(table(ov, [10 * mm, 34 * mm, W - 44 * mm]))
 
 # ---------- 4. Réglages ----------
 f.append(P("4. Les réglages", "h1"))
 f.append(img(knobs, W * 0.62))
 f.append(P("MID AIR : la présence", "h2"))
-f.append(P("Agit sur la bande <b>3 - 9 kHz</b> : intelligibilité d'une voix, mordant d'une guitare, claquement d'une caisse claire. De 0 à 100 % ; à 100 %, les détails faibles de cette bande gagnent jusqu'à +10 dB, les passages forts environ +2 dB. Le point lumineux du potard indique la position ; l'anneau extérieur s'allume selon l'air ajouté en ce moment."))
+f.append(P("Agit sur la bande <b>3 - 9 kHz</b> : intelligibilité d'une voix, mordant d'une guitare, claquement d'une caisse claire. De 0 à 100 % ; à 100 %, les détails faibles de cette bande gagnent jusqu'à +10 dB, les passages forts environ +2 dB. Le rond repère du potard et la jauge bleue indiquent la position ; leur bleu s'éclaircit à mesure que le réglage monte."))
 f.append(P("HIGH AIR : l'air", "h2"))
 f.append(P("Agit <b>au-dessus de 9 kHz</b> : souffle, ouverture, brillance d'un mix. De 0 à 100 % ; à 100 %, les détails faibles gagnent jusqu'à +12 dB, les aigus forts environ +2 dB."))
 f.append(P("Pourquoi le résultat dépend du niveau", "h2"))
@@ -159,9 +160,9 @@ f.append(table([["Niveau des aigus", "−60 dBFS", "−40 dBFS", "−30 dBFS", "
                 ["MID / HIGH 50 %", "+5,0 / +5,6 dB", "+5,0 / +5,2 dB", "", "+2,9 / +1,8 dB", ""]],
                [36 * mm] + [(W - 36 * mm) / 5] * 5))
 f.append(P("LINK", "h2"))
-f.append(P("Quand LINK est allumé (bouton bleu entre les potards), tourner l'un des deux potards déplace l'autre <b>du même écart</b> : on garde l'équilibre présence / air en dosant la quantité globale. Fonctionne aussi avec l'automation et le MIDI. Clic droit sur LINK : MIDI Learn."))
+f.append(P("Quand LINK est allumé (icône bleue du bouton entre les potards), tourner l'un des deux potards déplace l'autre <b>du même écart</b> : on garde l'équilibre présence / air en dosant la quantité globale. Fonctionne aussi avec l'automation et le MIDI. Clic droit sur LINK : MIDI Learn."))
 f.append(P("TRIM", "h2"))
-f.append(P("Volume de sortie, de −12 à +12 dB, pour comparer à volume égal (Breath ajoute peu de niveau global : environ +0,1 dB à 100 % sur un mix). Double-clic : retour à 0 dB."))
+f.append(P("Volume de sortie, de −12 à +12 dB (jauge qui part de 12 h vers la gauche ou la droite), pour comparer à volume égal (Breath ajoute peu de niveau global : environ +0,1 dB à 100 % sur un mix). Double-clic : retour à 0 dB."))
 f.append(P("Commandes à la souris", "h2"))
 f += bullets(["Glisser vers le haut ou le bas ; avec Maj : réglage fin.", "Molette : petits pas ; double-clic : valeur par défaut.", "Clic droit sur un potard : MIDI Learn, Clear MIDI, Cancel MIDI learn."])
 
@@ -177,11 +178,11 @@ f += bullets(["<b>Arc de points</b> : niveau des aigus (au-dessus de 3 kHz) tel 
 # ---------- 6. Vumètre ----------
 f.append(P("6. Vumètre de sortie", "h1"))
 f.append(Table([[img(meters, 34 * mm), [P("Mesure après Breath et le TRIM, gauche et droite :"),
-      *bullets(["<b>Barre</b> : niveau RMS (intégration d'environ 300 ms), ambre au-dessus de −6 dBFS.",
-                "<b>Trait</b> : crête ; trait fin : maintien de crête (1,5 s).",
-                "<b>PEAK</b> : crête maximale depuis la dernière remise à zéro ; <b>RMS</b> : niveau RMS actuel.",
-                "<b>CLIP</b> : s'allume en rouge si la sortie dépasse 0 dBFS.",
-                "Un clic sur le vumètre remet PEAK, maintien et CLIP à zéro."])]]],
+      *bullets(["<b>Barres L / R</b> : niveau RMS (intégration d'environ 300 ms), du bleu sombre au bleu clair, rouge seulement en touchant 0 dBFS.",
+                "<b>PEAK</b> : crête maximale en dBFS depuis la dernière remise à zéro ; <b>RMS</b> : niveau RMS actuel (le plus fort des deux canaux).",
+                "<b>CLIP</b> : la LED s'allume en rouge 1,5 s après un dépassement de 0 dBFS ; son halo suit le réglage Glow.",
+                "Un clic dans la zone OUTPUT remet PEAK et CLIP à zéro.",
+                "<b>2X / SAMPLE</b> : suréchantillonnage, chaque clic passe à 1X, 2X puis 4X (2X par défaut ; latence 0, 4 ou 6 échantillons, compensée par le DAW)."])]]],
                colWidths=[40 * mm, W - 40 * mm], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
 
 # ---------- 7. Menu clic droit ----------
@@ -190,18 +191,18 @@ f.append(table([["Entrée", "Rôle"],
                 ["Presets", "Presets d'usine, Save preset..., Load preset... (fichiers .breath dans Documents/Nine Hands DSP/Breath)."],
                 ["Link Mid Air and High Air", "Même effet que le bouton LINK."],
                 ["Stereo link", "Activé par défaut : les deux canaux réagissent ensemble, l'image stéréo ne bouge pas. Désactivé : chaque canal réagit seul."],
-                ["Oversampling", "1x, 2x (par défaut) ou 4x, avec la latence de chacun. 2x limite le repliement des harmoniques ajoutées ; 4x n'apporte presque rien de plus."],
+                ["Oversampling", "1x, 2x (par défaut) ou 4x, avec la latence de chacun (même réglage que le bouton 2X). 2x limite le repliement des harmoniques ajoutées ; 4x n'apporte presque rien de plus."],
                 ["MIDI", "Cancel MIDI learn, Clear all MIDI. L'apprentissage se fait par clic droit sur un potard ou un bouton."],
                 ["Plugin size", "60 % (par défaut), 75 %, 100 % ; Default size : taille d'ouverture des nouvelles fenêtres."],
-                ["Glow intensity", "Intensité des lumières (anneaux, écran, interrupteur) : 25, 50, 75 ou 100 %."]],
+                ["Glow intensity", "Intensité des lumières (écran, halo de la LED CLIP) : 25, 50, 75 ou 100 %."]],
                [42 * mm, W - 42 * mm]))
 
 # ---------- 8. MIDI, fenêtre, ligne d'état ----------
 f.append(P("8. MIDI, fenêtre et ligne d'état", "h1"))
 f.append(P("MIDI Learn", "h2"))
-f.append(P("Aucun CC n'est assigné par défaut. Clic droit sur MID AIR, HIGH AIR, TRIM, LINK ou Power, puis <b>MIDI Learn</b> : le premier CC reçu est assigné. La course de la pédale d'expression est apprise automatiquement (0 et 100 % exacts même si elle n'envoie pas 0 ou 127). Les assignations sont enregistrées avec le projet."))
+f.append(P("Aucun CC n'est assigné par défaut. Clic droit sur MID AIR, HIGH AIR, TRIM, LINK ou POWER, puis <b>MIDI Learn</b> : le premier CC reçu est assigné. La course de la pédale d'expression est apprise automatiquement (0 et 100 % exacts même si elle n'envoie pas 0 ou 127). Les assignations sont enregistrées avec le projet."))
 f.append(P("Fenêtre", "h2"))
-f.append(P("Elle s'ouvre à 60 % (780 × 540), ne descend jamais en dessous, et s'agrandit jusqu'à 150 % par le coin, proportions fixes."))
+f.append(P("Elle s'ouvre à 60 % (705 × 540), ne descend jamais en dessous, et s'agrandit jusqu'à 150 % par le coin, proportions fixes."))
 f.append(KeepTogether([P("Ligne d'état", "h2"), Table([[img(bars, 80 * mm), P("Au repos, la barre affiche le preset (avec une étoile s'il a été modifié). Dès qu'un réglage bouge (souris, automation, MIDI), elle affiche sa valeur, puis la barre de presets revient après 2,5 s. Un clic pendant l'affichage de la ligne d'état fait revenir les presets.")]],
                colWidths=[84 * mm, W - 84 * mm], style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE")])]))
 
