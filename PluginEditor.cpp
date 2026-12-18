@@ -4,6 +4,27 @@
 #include "BinaryData.h"
 #include <random>
 
+// ---- niveaux des vu-metres (NINE HANDS | DSP) ---------------------------------------------------------------
+// Lit le niveau crete accumule par le thread audio depuis la derniere image. REAPER envoie l'audio par paquets :
+// une image sans paquet recu lisait 0 et faisait retomber le vu-metre, qui remontait a l'image suivante
+// (scintillement). -1 = aucun bloc audio depuis la derniere lecture : on redonne la derniere valeur recue
+// pendant ~5 images (~165 ms), puis 0 (transport arrete, piste muette).
+#include <unordered_map>
+#include <atomic>
+static float nhTakeLevel (std::atomic<float>& a)
+{
+    struct Hold { float last = 0.0f; int idle = 0; };
+    static auto* holds = new std::unordered_map<const void*, Hold>();      // thread de messages uniquement, jamais detruit
+    auto& h = (*holds)[(const void*) &a];
+    const float v = a.exchange (-1.0f);
+    if (v >= 0.0f) { h.last = v; h.idle = 0; return v; }
+    if (++h.idle < 5) return h.last;
+    h.last = 0.0f;
+    return 0.0f;
+}
+// --------------------------------------------------------------------------------------------------------------
+
+
 using namespace juce;
 using namespace BreathUi;
 using BreathMenu::fnt;
@@ -440,7 +461,7 @@ void Meter::tick()
     bool changed = false;
     for (int c = 0; c < 2; ++c)
     {
-        const float pk = p.outPeak[c].exchange (0.0f);
+        const float pk = nhTakeLevel (p.outPeak[c]);
         const int cnt = p.outMsCount[c].exchange (0);
         const float ms = p.outMs[c].exchange (0.0f);
         const float pkDb = (float) Decibels::gainToDecibels (pk, -90.0f);
@@ -1058,12 +1079,13 @@ void BreathEditor::timerCallback()
     // changements de réglages (souris, automation, MIDI) -> ligne d'état
     auto& params = proc.getParameters();
     bool captions = false;
+    const String nhStatus0 = status; const double nhStatusT0 = statusTime; const bool nhDirty0 = proc.presetDirty.load(); int nhChanged = 0;
     for (int i = 0; i < params.size() && i < (int) lastVals.size(); ++i)
     {
         const float v = params[i]->getValue();
         if (std::abs (v - lastVals[(size_t) i]) > 1.0e-5f)
         {
-            lastVals[(size_t) i] = v;
+            lastVals[(size_t) i] = v; ++nhChanged;
             auto* rp = dynamic_cast<RangedAudioParameter*> (params[i]);
             if (rp == nullptr) continue;
             const String id = rp->paramID;
@@ -1079,6 +1101,12 @@ void BreathEditor::timerCallback()
             captions = true;
             if (id != "power") proc.presetDirty = true;
         }
+    }
+    if (nhChanged > 2)   // changement de preset (flèches, menu, A / B, MIDI) : le nom du preset, pas un réglage, ni étoile « modifié »
+    {
+        proc.presetDirty = nhDirty0;
+        if (nowS () - nhStatusT0 < 0.15) { status = nhStatus0; statusTime = nhStatusT0; }   // message voulu juste avant (A / B…)
+        else statusTime = -10.0;
     }
     if (captions)
     {
