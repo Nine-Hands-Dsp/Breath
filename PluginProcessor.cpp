@@ -14,7 +14,7 @@ AudioProcessorValueTreeState::ParameterLayout BreathProcessor::createLayout()
     l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "highAir", 1 }, "High Air", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pc));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "link", 1 }, "Link", false));
     l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "trim", 1 }, "Trim", NormalisableRange<float> (-12.0f, 12.0f, 0.01f), 0.0f, dB));
-    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "quality", 1 }, "Oversampling", StringArray { "1x", "2x", "4x" }, 1));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "quality", 1 }, "Oversampling", StringArray { "Off", "2x", "4x" }, 1));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "stereoLink", 1 }, "Stereo Link", true));
     return l;
 }

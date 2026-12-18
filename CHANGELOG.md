@@ -1,5 +1,12 @@
 # Breath - historique des modifications
 
+## 1.1.1 (18 déc. 2026)
+Demande : « ne mets plus de motion blur sur les boutons (skills) » ; « le 1X n'a aucun sens : Off en gris / 2X en bleu / 4X en bleu » ; « le tour des boutons est pixélisé aussi, vérifie ».
+- Potards : flou de mouvement retiré (rond repère toujours net) ; règle reportée dans les skills.
+- Bouton SAMPLE (suréchantillonnage) : OFF (libellé gris) > 2X (bleu) > 4X (bleu) > OFF. Le réglage « Oversampling » s'appelle Off / 2x / 4x dans le DAW et le menu.
+- Bords crénelés : les images des boutons POWER / LINK / SAMPLE, de la LED CLIP et de l'ombre des VU étaient réduites jusqu'à x6,7 à chaque affichage (rééchantillonnage bilinéaire seul : bords en escalier). Elles sont maintenant réduites une fois à leur taille réelle, par le timer, puis dessinées à 1:1.
+- Échelle d'écran réelle (DPI Windows 125 / 150 %, Retina) relevée dans le contexte de dessin : potards, boutons et châssis ne sont plus agrandis à l'affichage quand l'hôte annonce une autre échelle.
+
 ## 1.1.0 (18 déc. 2026)
 Demande : « voici le nouveau design, profite-en pour voir si le code audio ou DSP a besoin d'amélioration ou de correction de bug » (paquet Breath UI v6).
 

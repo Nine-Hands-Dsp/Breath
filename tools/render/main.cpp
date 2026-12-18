@@ -280,6 +280,12 @@ int main (int argc, char** argv)
         ed.setSize (BreathUi::kW, BreathUi::kH); ed.renderScale = 1.0f; settle (ed); ed.renderScale = 1.0f; ed.rebuildBackground();
         ed.timerCallback();
         snap (ed, "breath_60.png", 1.0f);
+        for (int q = 0; q < 3; ++q)                                    // bouton OFF / 2X / 4X
+        {
+            setP (p, "quality", (float) q);
+            for (int i = 0; i < 40; ++i) ed.timerCallback();
+            snap (ed, "breath_60_os" + String (q) + ".png", 1.0f);
+        }
     }
     return 0;
 }

@@ -263,6 +263,9 @@ public:
     }
     bool getState() const noexcept { return state; }
     void setFrameScale (float framePixelsPerDesignPx) { frameScale = framePixelsPerDesignPx; }   // 1 pour @1x, 2 pour @2x
+    // images des 9 positions déjà réduites à la taille réelle à l'écran (sinon la réduction x5 à l'affichage
+    // crénelle le tour du bouton) ; construites par le timer de l'éditeur
+    void setFrameCache (std::vector<Image> c) { cache = std::move (c); repaint(); }
 
     // Le composant couvre la zone 180 x 115 design px centrée sur le bouton (setBounds en px réels = x scale).
     void paint (Graphics& g) override
@@ -282,12 +285,20 @@ public:
         const auto src = [&] (int i) { return Rectangle<int> (i * FW * (int) frameScale, 0, FW * (int) frameScale, FH * (int) frameScale); };
         const Rectangle<float> dst (-90.0f, -57.5f, (float) FW, (float) FH);
         g.setOpacity (1.0f);
+        if ((int) cache.size() == N)
+        {
+            g.drawImage (cache[(size_t) i0], dst);
+            if (f > 0.001f) { g.setOpacity (f); g.drawImage (cache[(size_t) i1], dst); g.setOpacity (1.0f); }
+        }
+        else
+        {
         g.drawImage (frames, dst.getX(), dst.getY(), dst.getWidth(), dst.getHeight(), src (i0).getX(), 0, src (i0).getWidth(), src (i0).getHeight());
         if (f > 0.001f)
         {
             g.setOpacity (f);
             g.drawImage (frames, dst.getX(), dst.getY(), dst.getWidth(), dst.getHeight(), src (i1).getX(), 0, src (i1).getWidth(), src (i1).getHeight());
             g.setOpacity (1.0f);
+        }
         }
         if (label.isNotEmpty() && labelFace != nullptr)
         {
@@ -343,7 +354,7 @@ private:
         repaint();
         if (! down && spring.settled (0.0f) && std::abs (colourMix - (state ? 1.0f : 0.0f)) < 0.003f) { stopTimer(); lastTick = 0.0; }
     }
-    Image frames; std::unique_ptr<Drawable> icon; Point<float> centre; float frameScale = 1.0f;   // centre : centre design du bouton (info)
+    Image frames; std::vector<Image> cache; std::unique_ptr<Drawable> icon; Point<float> centre; float frameScale = 1.0f;   // centre : centre design du bouton (info)
     PressSpring spring; float colourMix = 0.0f; bool state = false, down = false; double lastTick = 0.0;
 };
 
