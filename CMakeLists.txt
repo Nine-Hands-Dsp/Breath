@@ -6,7 +6,7 @@ if(APPLE)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "" FORCE)
 endif()
 
-project(Breath VERSION 1.1.1)
+project(Breath VERSION 1.1.2)
 
 include(FetchContent)
 # JUCE 8.0.15 : dossier JUCE/ local, ou -DJUCE_DIR=..., sinon archive zip (pas de clonage git)
@@ -40,7 +40,7 @@ juce_add_binary_data(BreathAssets SOURCES
 
 juce_add_plugin(Breath
   VERSION ${PROJECT_VERSION}
-  COMPANY_NAME "NINE HANDS | DSP"
+  COMPANY_NAME "Nine Hands DSP"
   PLUGIN_MANUFACTURER_CODE Wiga
   PLUGIN_CODE WgBr
   FORMATS VST3
