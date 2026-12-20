@@ -1,5 +1,8 @@
 # Breath - historique des modifications
 
+## 1.1.2 (20 déc. 2026)
+- Nom de fabricant « Nine Hands DSP » au lieu de « NINE HANDS | DSP » : REAPER range désormais le plugin dans le dossier « Nine Hands DSP » (il coupait l'ancien nom au « | » et affichait « NINE HANDS »). Les projets existants retrouvent le plugin normalement.
+
 ## 1.1.1 (18 déc. 2026)
 - Potards : flou de mouvement retiré (rond repère toujours net) ; règle reportée dans les skills.
 - Bouton SAMPLE (suréchantillonnage) : OFF (libellé gris) > 2X (bleu) > 4X (bleu) > OFF. Le réglage « Oversampling » s'appelle Off / 2x / 4x dans le DAW et le menu.
