@@ -6,7 +6,7 @@ if(APPLE)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "" FORCE)
 endif()
 
-project(Breath VERSION 1.1.3)
+project(Breath VERSION 1.1.4)
 
 include(FetchContent)
 # JUCE 8.0.15 : dossier JUCE/ local, ou -DJUCE_DIR=..., sinon archive zip (pas de clonage git)

@@ -140,7 +140,7 @@ ov = [["N°", "Élément", "Rôle"],
       ["10", "HIGH AIR", "Quantité d'air, 0 à 100 % (section 4)."],
       ["11", "OUTPUT", "Vumètre de sortie RMS, gauche et droite (section 6)."],
       ["12", "CLIP, PEAK, RMS", "Témoin d'écrêtage, crête maximale et niveau RMS en chiffres (section 6)."],
-      ["13", "TRIM", "Volume de sortie, −12 à +12 dB."],
+      ["13", "TRIM", "Volume de sortie, −12 à 0 dB."],
       ["14", "2X / SAMPLE", "Suréchantillonnage : chaque clic passe à OFF, 2X puis 4X."]]
 f.append(table(ov, [10 * mm, 34 * mm, W - 44 * mm]))
 
@@ -161,7 +161,7 @@ f.append(table([["Niveau des aigus", "−60 dBFS", "−40 dBFS", "−30 dBFS", "
 f.append(P("LINK", "h2"))
 f.append(P("Quand LINK est allumé (icône bleue du bouton entre les potards), tourner l'un des deux potards déplace l'autre <b>du même écart</b> : on garde l'équilibre présence / air en dosant la quantité globale. Fonctionne aussi avec l'automation et le MIDI. Clic droit sur LINK : MIDI Learn."))
 f.append(P("TRIM", "h2"))
-f.append(P("Volume de sortie, de −12 à +12 dB (jauge qui part de 12 h vers la gauche ou la droite), pour comparer à volume égal (Breath ajoute peu de niveau global : environ +0,1 dB à 100 % sur un mix). Double-clic : retour à 0 dB."))
+f.append(P("Volume de sortie, de −12 dB (à gauche) à 0 dB (à fond, réglage par défaut), pour comparer à volume égal ou compenser la brillance ajoutée. Double-clic : retour à 0 dB."))
 f.append(P("Commandes à la souris", "h2"))
 f += bullets(["Glisser vers le haut ou le bas ; avec Maj : réglage fin.", "Molette : petits pas ; double-clic : valeur par défaut.", "Clic droit sur un potard : MIDI Learn, Clear MIDI, Cancel MIDI learn."])
 

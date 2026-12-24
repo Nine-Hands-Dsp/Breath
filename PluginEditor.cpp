@@ -60,7 +60,7 @@ void Knob::attach (RangedAudioParameter* p)
 }
 
 float Knob::value() const { return param != nullptr ? param->convertFrom0to1 (norm) : 0.0f; }
-float Knob::rotation() const { return bipolar ? BreathSkin::trimRotation (value()) : BreathSkin::airRotation (norm); }
+float Knob::rotation() const { return BreathSkin::airRotation (norm); }   // TRIM -12..0 dB : même course que les AIR
 
 String Knob::valueText() const
 {
@@ -123,7 +123,7 @@ void Knob::paint (Graphics& g)
 
     // rond repère (tourne avec la couronne et le centre), net
     {
-        const Colour ic = bipolar ? BreathSkin::trimIndicatorColour (value()) : BreathSkin::gaugeRamp (norm);
+        const Colour ic = BreathSkin::gaugeRamp (norm);
         const Point<float> pc (k.centre.x, k.centre.y - k.indDist);
         const float d = k.indOuter + k.indHole;
         Path ring; ring.addEllipse (pc.x - d * 0.5f, pc.y - d * 0.5f, d, d);
@@ -133,8 +133,7 @@ void Knob::paint (Graphics& g)
     }
 
     // jauge (dégradé calculé le long de la courbe)
-    if (bipolar) BreathSkin::drawTrimGauge (g, value());
-    else         BreathSkin::drawAirGauge (g, k, norm);
+    BreathSkin::drawAirGauge (g, k, norm);                                        // TRIM : arc de -12 dB (7 h 30) à 0 dB (4 h 30)
 }
 
 void Knob::mouseDown (const MouseEvent& e)
