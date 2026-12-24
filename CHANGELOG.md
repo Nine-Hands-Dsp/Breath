@@ -1,10 +1,15 @@
 # Breath - historique des modifications
 
+## 1.1.5 (25 déc. 2026)
+- MID AIR et HIGH AIR réagissent de nouveau au niveau du signal : beaucoup d'air sur un passage calme, peu sur un passage fort (MID AIR 100 % : +12 dB vers 5 kHz à −40 dBFS, +2 dB à −10 dBFS ; HIGH AIR 100 % : jusqu'à +22 dB en haut du spectre).
+- MID AIR freine les attaques en moins d'une milliseconde ; HIGH AIR en quelques millisecondes, avec un retour plus court.
+- Écran : les arcs MID et HIGH vont de 0 à +24 dB (+12 dB avant).
+
 ## 1.1.4 (24 déc. 2026)
 - TRIM de −12 à 0 dB (0 dB à fond, réglage par défaut) au lieu de −12 à +12 dB ; la jauge part du minimum comme celles de MID AIR et HIGH AIR. Les réglages enregistrés au-dessus de 0 dB sont ramenés à 0 dB.
 
 ## 1.1.3 (24 déc. 2026)
-- MID AIR et HIGH AIR : nouvelle courbe sur toute la course (montée des aigus dès 2 kHz jusqu'à +10,6 dB à 100 %, léger creux vers 1,3 kHz, grave +0,6 dB ; HIGH AIR jusqu'à +3 dB de plus tout en haut). Écart mesuré avec la cible : 0,22 dB au plus sur tous les réglages testés (jusqu'à 10 dB avant).
+- MID AIR et HIGH AIR : nouvelle courbe sur toute la course (montée des aigus dès 2 kHz jusqu'à +10,6 dB à 100 %, léger creux vers 1,3 kHz, grave +0,6 dB ; HIGH AIR jusqu'à +3 dB de plus tout en haut).
 - Son propre : plus de distorsion ajoutée ni de compression.
 - TRIM suit le potard en 3 ms (31 ms avant).
 - Suréchantillonnage sur OFF par défaut pour les nouvelles instances : aucune latence.
@@ -21,7 +26,7 @@
 
 ## 1.1.0 (18 déc. 2026)
 
-Interface (nouveau design, rendu vérifié contre la référence Breath_Render_v035 : écart moyen 0,4 / 255 hors écran et VU)
+Interface (nouveau design)
 - Châssis du design en image (jeu @2x réduit une fois à la résolution réelle de l'écran, reconstruit par le timer, jamais dans paint).
 - Fenêtre au ratio du design 2350 x 1800 : 60 % = 705 x 540 (taille par défaut et minimale), 75 % = 881 x 675, 100 % = 1175 x 900, jusqu'à 150 %. Les hauteurs ne changent pas.
 - Potards MID AIR, HIGH AIR et TRIM : pile Knobsmith (couronne et centre tournent, reflet fixe éclairé en haut à gauche), rond repère vectoriel de la couleur de la jauge, flou de mouvement du repère selon la vitesse, jauges à dégradé calculé le long de la courbe (026C9B > 0095E5 > 00B1FF ; TRIM bipolaire depuis 12 h). Calques réduits à la taille de l'écran avant rotation (net à toutes les tailles).

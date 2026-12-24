@@ -275,13 +275,13 @@ void Screen::paint (Graphics& g)
         g.setColour (Colours::white); g.fillEllipse (Rectangle<float> (7.0f * s, 7.0f * s).withCentre (p));
     }
 
-    // arcs intérieurs : air ajouté (MID, HIGH), de 0 à +12 dB
+    // arcs intérieurs : air ajouté (MID, HIGH), de 0 à +24 dB
     auto inner = [&] (float r, float v, Colour c, const String& name)
     {
         Path t; t.addCentredArc (cc.x, cc.y, r, r, 0.0f, -span, span, true);
         g.setColour (Colour (0xff171d25));
         g.strokePath (t, PathStrokeType (3.2f * s, PathStrokeType::curved, PathStrokeType::rounded));
-        const float f = jlimit (0.0f, 1.0f, v / 12.0f);
+        const float f = jlimit (0.0f, 1.0f, v / 24.0f);
         if (f > 0.003f)
         {
             Path a; a.addCentredArc (cc.x, cc.y, r, r, 0.0f, -span, -span + 2.0f * span * f, true);

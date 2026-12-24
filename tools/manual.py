@@ -108,11 +108,12 @@ f = [NextPageTemplate("p"), Spacer(1, 1), PageBreak()]
 # ---------- 1. Présentation ----------
 f.append(P("1. Présentation", "h1"))
 f += [P("<b>Breath</b> ajoute de la brillance, de la présence et de l'« air » à une voix, un instrument ou un mix entier, <b>sans rendre le son agressif</b>. Deux réglages suffisent : <b>MID AIR</b> pour la présence, <b>HIGH AIR</b> pour l'air."),
-      P("Breath travaille comme une égalisation douce, calée sur des mesures :")]
-f += bullets(["<b>MID AIR</b> monte progressivement les aigus à partir de 2 kHz environ, jusqu'à +10,6 dB vers 20 kHz à 100 %, avec un léger creux vers 1,3 kHz qui évite la dureté.",
-              "<b>HIGH AIR</b> ajoute de l'air au-dessus de 9 kHz environ, jusqu'à +3 dB de plus en haut du spectre.",
-              "<b>Aucune distorsion ni compression</b> : le traitement est propre, sans latence."])
-f.append(P("À 0 %, Breath est parfaitement neutre (0,000 dB mesuré). Les bandes sont séparées par des filtres Linkwitz-Riley qui restent en phase : l'air s'ajoute sans creux aux fréquences de coupure."))
+      P("Breath réagit au niveau réel des aigus :")]
+f += bullets(["<b>MID AIR</b> monte les aigus à partir de 2 kHz environ : jusqu'à +12 dB vers 5 kHz sur un signal calme, environ +2 dB sur un signal fort.",
+              "<b>HIGH AIR</b> ajoute de l'air au-dessus de 9 kHz environ : jusqu'à +22 dB sur un signal très calme, environ +3 dB sur un signal fort.",
+              "Les attaques fortes sont freinées en moins d'une milliseconde (MID AIR) ou en quelques millisecondes (HIGH AIR), puis l'air revient en douceur.",
+              "<b>Aucune distorsion</b> : le traitement est propre, sans latence."])
+f.append(P("À 0 %, Breath est parfaitement neutre (0,000 dB mesuré)."))
 
 # ---------- 2. Installation ----------
 f.append(P("2. Installation", "h1"))
@@ -148,15 +149,15 @@ f.append(table(ov, [10 * mm, 34 * mm, W - 44 * mm]))
 f.append(P("4. Les réglages", "h1"))
 f.append(img(knobs, W * 0.62))
 f.append(P("MID AIR : la présence", "h2"))
-f.append(P("Agit sur la bande <b>3 - 9 kHz</b> : intelligibilité d'une voix, mordant d'une guitare, claquement d'une caisse claire. De 0 à 100 % ; à 100 %, les détails faibles de cette bande gagnent jusqu'à +10 dB, les passages forts environ +2 dB. Le rond repère du potard et la jauge bleue indiquent la position ; leur bleu s'éclaircit à mesure que le réglage monte."))
+f.append(P("Agit sur la bande <b>3 - 9 kHz</b> : intelligibilité d'une voix, mordant d'une guitare, claquement d'une caisse claire. De 0 à 100 % ; à 100 %, les détails faibles de cette bande gagnent jusqu'à +12 dB, les passages forts environ +2 dB. Le rond repère du potard et la jauge bleue indiquent la position ; leur bleu s'éclaircit à mesure que le réglage monte."))
 f.append(P("HIGH AIR : l'air", "h2"))
-f.append(P("Agit <b>au-dessus de 9 kHz</b> : souffle, ouverture, brillance d'un mix. De 0 à 100 % ; à 100 %, les détails faibles gagnent jusqu'à +12 dB, les aigus forts environ +2 dB."))
+f.append(P("Agit <b>au-dessus de 9 kHz</b> : souffle, ouverture, brillance d'un mix. De 0 à 100 % ; à 100 %, les détails faibles gagnent jusqu'à +22 dB, les aigus forts environ +3 dB."))
 f.append(P("Pourquoi le résultat dépend du niveau", "h2"))
-f.append(P("Comme l'original, Breath réagit au <b>niveau réel</b> des aigus : plus une piste est calme dans l'aigu, plus elle reçoit d'air. Sur un mix déjà très brillant, l'effet reste discret ; sur une prise terne, il est net. Les mesures sur de la musique donnent, à 100 %, environ +3,9 dB dans la bande de présence et +3,5 dB au-dessus de 9 kHz (MID et HIGH réglés seuls)."))
-f.append(table([["Niveau des aigus", "−60 dBFS", "−40 dBFS", "−30 dBFS", "−20 dBFS", "−10 dBFS"],
-                ["MID AIR 100 % (5 kHz)", "+10,3 dB", "+9,6 dB", "+6,9 dB", "+3,8 dB", "+2,3 dB"],
-                ["HIGH AIR 100 % (12 kHz)", "+11,6 dB", "+8,3 dB", "+4,5 dB", "+2,4 dB", "+1,6 dB"],
-                ["MID / HIGH 50 %", "+5,0 / +5,6 dB", "+5,0 / +5,2 dB", "", "+2,9 / +1,8 dB", ""]],
+f.append(P("Breath réagit au <b>niveau réel</b> des aigus : plus une piste est calme dans l'aigu, plus elle reçoit d'air. Sur un mix déjà très brillant, l'effet reste discret ; sur une prise terne, il est net."))
+f.append(table([["Niveau du signal", "−60 dBFS", "−40 dBFS", "−30 dBFS", "−20 dBFS", "−10 dBFS"],
+                ["MID AIR 100 % (5 kHz)", "+11,9 dB", "+11,8 dB", "+6,9 dB", "+3,6 dB", "+2,0 dB"],
+                ["HIGH AIR 100 % (12 kHz)", "+21,8 dB", "+18,4 dB", "+10,8 dB", "+5,6 dB", "+3,1 dB"],
+                ["MID / HIGH 50 %", "+7,1 / +14,3 dB", "+6,9 / +11,7 dB", "+3,9 / +7,1 dB", "+2,2 / +3,8 dB", "+1,6 / +2,3 dB"]],
                [36 * mm] + [(W - 36 * mm) / 5] * 5))
 f.append(P("LINK", "h2"))
 f.append(P("Quand LINK est allumé (icône bleue du bouton entre les potards), tourner l'un des deux potards déplace l'autre <b>du même écart</b> : on garde l'équilibre présence / air en dosant la quantité globale. Fonctionne aussi avec l'automation et le MIDI. Clic droit sur LINK : MIDI Learn."))
@@ -171,7 +172,7 @@ f.append(P("5. L'écran « air »", "h1"))
 f.append(img(screen, W))
 f += bullets(["<b>Arc de points</b> : niveau des aigus (au-dessus de 3 kHz) tel que le mesure Breath, de −72 à 0 dBFS, avec une comète lumineuse. Plus la comète est à gauche, plus Breath ajoute d'air ; vers la droite (aigus forts), il en ajoute peu.",
               "<b>Valeur centrale</b> : le même niveau en chiffres (HF LEVEL).",
-              "<b>Arcs intérieurs</b> : air réellement ajouté par MID AIR (bleu) et HIGH AIR (bleu clair), de 0 à +12 dB ; valeurs chiffrées en haut à gauche et à droite.",
+              "<b>Arcs intérieurs</b> : air réellement ajouté par MID AIR (bleu) et HIGH AIR (bleu clair), de 0 à +24 dB ; valeurs chiffrées en haut à gauche et à droite.",
               "<b>Brume bleue</b> : elle « respire » doucement tant que Breath ajoute de l'air ; son intensité suit le réglage Glow."])
 
 # ---------- 6. Vumètre ----------
@@ -236,9 +237,9 @@ f += bullets(["Sur une voix, placez Breath <b>après</b> la compression et le de
 # ---------- 11. Caractéristiques ----------
 f.append(KeepTogether([P("11. Caractéristiques techniques", "h1"), table([
     ["Format", "VST3 (Windows 64 bits, macOS universel), mono ou stéréo"],
-    ["Moteur", "égalisation calée sur mesures (tiers d'octave) : MID AIR = cloche + deux plateaux aigus, HIGH AIR = cloche + plateau + cloche, en série ; tables de 21 et 11 positions interpolées"],
+    ["Moteur", "deux voies d'aigus parallèles ajoutées au signal, chacune dosée par son propre détecteur de niveau"],
         ["Suréchantillonnage", "Off (par défaut), 2x, 4x ; filtres demi-bande IIR ; latence 0, 4 ou 6 échantillons"],
-    ["Harmoniques", "aucune ajoutée (traitement linéaire)"],
+    ["Harmoniques", "aucune ajoutée volontairement (gain variable, sans saturation)"],
     ["Neutralité", "0,000 dB à 0 % ; transitions de réglage lissées (20 ms, TRIM 3 ms)"],
     ["Charge processeur", "environ 1 % d'un cœur en 1x, 2 % en 2x, 4 % en 4x (48 kHz, mesure indicative)"],
     ["MIDI", "MIDI Learn sur tous les réglages, aucun CC par défaut"],

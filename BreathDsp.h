@@ -5,10 +5,8 @@
 
 //==============================================================================
 // Breath (Nine Hands DSP) : moteur « air »
-//  MID AIR : plateau aigu de présence (montée à partir de ~2 kHz, léger creux vers 1,3 kHz, grave relevé de ~0,6 dB à 100 %) ;
-//  HIGH AIR : air au-dessus de ~9 kHz, en série. Les deux suivent des tables de réglages calées sur des mesures
-//  (tiers d'octave, 24 déc. 2026), interpolées entre les positions mesurées. Égalisation linéaire : ni distorsion, ni
-//  compression, ni latence propre ; même traitement sur les deux canaux.
+//  MID AIR et HIGH AIR : voies latérales d'aigus ajoutées au signal direct, dont le gain baisse quand leur niveau monte
+//  (beaucoup d'air sur les passages calmes, peu sur les passages forts), attaque ~0,3 ms, relâchement ~80 ms.
 //==============================================================================
 namespace breath
 {
@@ -57,149 +55,153 @@ namespace breath
         }
     };
 
-    //------------------------------------------------------------------ tables de réglages
-    // Tables mesurées (calage 24 déc. 2026) : réponse en fréquence par position de potard.
-    // MID : gain (dB), cloche (f, Q, dB), plateau aigu (f, Q, dB), plateau aigu (f, Q, dB) ; 21 positions de 0 à 100 % (pas de 5 %).
-    inline constexpr double kMidTab[21][10] = {
-        { 0, 1391.4, 0.871, 0, 1980.6, 1.174, 0, 3090.4, 0.594, 0 },
-        { 0.040206, 2727.51, 0.718697, -0.763828, 2532.46, 1.00654, 0.270867, 2400, 0.6686, 0.861744 },
-        { 0.0668795, 2677.02, 0.707651, -1.1553, 2541.83, 0.991101, 0.53288, 2400, 0.670085, 1.27197 },
-        { 0.0918841, 2583.79, 0.69548, -1.44583, 2506.44, 1.00553, 0.698457, 2442.22, 0.661544, 1.68844 },
-        { 0.116401, 2477.73, 0.665731, -1.53949, 2460.79, 1.04854, 0.813765, 2690.03, 0.650085, 2.10672 },
-        { 0.141283, 2387.8, 0.655887, -1.67642, 2416.78, 1.11442, 0.907724, 2780.93, 0.647062, 2.51511 },
-        { 0.166598, 2292.13, 0.65676, -1.83837, 2374.94, 1.17481, 0.9871, 2796.79, 0.641113, 2.91699 },
-        { 0.192462, 2185.04, 0.663848, -1.99693, 2338.36, 1.2265, 1.06236, 2801.26, 0.631041, 3.30758 },
-        { 0.218999, 2075.52, 0.674684, -2.13822, 2307.32, 1.27122, 1.13699, 2813.82, 0.620912, 3.68717 },
-        { 0.246354, 1973.01, 0.687719, -2.263, 2280.45, 1.31026, 1.21704, 2831.07, 0.613302, 4.05235 },
-        { 0.27466, 1880.51, 0.702129, -2.3763, 2256.16, 1.34271, 1.31082, 2847.83, 0.608128, 4.39683 },
-        { 0.304045, 1798.08, 0.717325, -2.48129, 2233.06, 1.36661, 1.42733, 2862.77, 0.60462, 4.71318 },
-        { 0.33464, 1724.57, 0.732895, -2.57816, 2210.21, 1.38011, 1.5758, 2877.97, 0.602104, 4.99348 },
-        { 0.36658, 1658.33, 0.748709, -2.6648, 2187.14, 1.38202, 1.76636, 2897.73, 0.600145, 5.2287 },
-        { 0.4, 1597.9, 0.764884, -2.73841, 2163.69, 1.37177, 2.01202, 2927.45, 0.598519, 5.40674 },
-        { 0.435045, 1542.63, 0.781638, -2.79753, 2139.64, 1.34928, 2.3307, 2973.09, 0.597139, 5.51049 },
-        { 0.471895, 1492.88, 0.799156, -2.84504, 2114.62, 1.31561, 2.74292, 3040.06, 0.596, 5.52018 },
-        { 0.510759, 1449.55, 0.817613, -2.89287, 2088.19, 1.27462, 3.25514, 3128.13, 0.595106, 5.43009 },
-        { 0.551831, 1412.12, 0.837457, -2.96426, 2060.28, 1.23444, 3.81984, 3217.7, 0.594118, 5.28877 },
-        { 0.595234, 1377.28, 0.858954, -3.09478, 2031.03, 1.20602, 4.28607, 3242.26, 0.591016, 5.24945 },
-        { 0.641557, 1351.06, 0.881082, -3.19011, 2000.2, 1.16102, 5.06359, 3399.67, 0.592329, 4.89778 }
+    //------------------------------------------------------------------ modèle
+    // Sortie = G · ( x + fM·cM·SM(x) + fH·cH·SH(x) ).  SM / SH : voies latérales fixes (deux branches chacune).
+    // c = k · (1 + (e / T)^n)^(-r/n) : gain de la voie selon son niveau e (détecteur crête de la voie latérale, rapporté
+    // au niveau RMS d'un bruit blanc), avec G, k, T, n, r interpolés selon la position du potard.
+    inline constexpr double kSM[9] = { 330.414, 0.3, 13142, 0.465263, 1243.77, 0.400665, 1455.37, 0.444274, 0.194491 };   // f1, q1, f2, q2, f3, q3, f4, q4, part de la branche basse
+    inline constexpr double kSH[9] = { 532.442, 0.3, 7048.16, 1.33526, 1089.8, 0.84413, 8242.4, 0.671838, 0.0504413 };
+    inline constexpr double kCalM = 2.1010318, kCalH = 1.5298180;   // lecture du détecteur pour un bruit blanc RMS 1
+    inline constexpr double kAttack = 0.00032427244, kRelease = 0.080994382;   // détecteur MID (secondes)
+    // HIGH : détecteur crête rapide, puis gain lissé en échelle logarithmique (attaque quand le gain baisse, retour quand il remonte)
+    inline constexpr double kAttackH = 0.00038356470, kReleaseH = 0.022538313;
+    inline constexpr double kGainAttH = 0.0075250889, kGainRelH = 0.055437428;
+    inline constexpr double kPosX[5] = { 0, 0.25, 0.5, 0.75, 1 };
+    inline constexpr double kMidLaw[5][5]  = { { 0, 0, -39.6351, 14.2653, 0.753563 }, { 0.853116, 0.76632, -39.6351, 14.2653, 0.753563 }, { 1.07586, 1.45976, -39.6341, 10.6789, 0.753271 }, { 1.08587, 2.32277, -39.62, 14.0284, 0.753464 }, { 0.877436, 3.39803, -39.6199, 14.0648, 0.7534 } };    // G (dB), k, T (dBFS), n, r
+    inline constexpr double kHighLaw[5][5] = { { 0, 0, -43.0727, 4.32102, 0.735736 }, { 1.05156, 1.76833, -43.0727, 4.32102, 0.735736 }, { 1.47202, 4.06375, -41.7807, 2.12108, 0.852301 }, { 1.73725, 6.55124, -41.5461, 3.35482, 0.937557 }, { 1.84683, 10.1092, -43.7744, 7.36508, 0.933168 } };
+    // MID et HIGH ensemble : facteurs sur chaque voie et correction du gain fixe, grille 3 x 3 (positions 0 / 0,5 / 1)
+    inline constexpr double kFM[3][3] = { { 1, 1, 1 }, { 1, 0.876, 0.842 }, { 1, 0.86, 0.822 } };
+    inline constexpr double kFH[3][3] = { { 1, 1, 1 }, { 1, 0.892, 0.903 }, { 1, 0.909, 0.916 } };
+    inline constexpr double kDG[3][3] = { { 0, 0, 0 }, { 0, -0.156, -0.204 }, { 0, -0.135, -0.181 } };
+
+    inline void lerp5 (const double (*t)[5], double x, double* o)
+    {
+        x = std::clamp (x, 0.0, 1.0); const int i = std::min (3, (int) (x * 4.0)); const double u = x * 4.0 - i;
+        for (int k = 0; k < 5; ++k) o[k] = t[i][k] + (t[i + 1][k] - t[i][k]) * u;
+    }
+    inline double bilin3 (const double (*t)[3], double m, double h)
+    {
+        m = std::clamp (m, 0.0, 1.0) * 2.0; h = std::clamp (h, 0.0, 1.0) * 2.0;
+        const int i = std::min (1, (int) m), j = std::min (1, (int) h); const double u = m - i, v = h - j;
+        return (t[i][j] * (1 - u) + t[i + 1][j] * u) * (1 - v) + (t[i][j + 1] * (1 - u) + t[i + 1][j + 1] * u) * v;
+    }
+
+    // voie latérale : (part · HP2 · HP2 · LP) + (HP · HP), avec son détecteur
+    struct Side
+    {
+        Biquad a1, a2, a3, b1, b2;
+        double part = 0, env = 0;
+        void design (const double* p, double fs)
+        {
+            a1.highPass (p[0], p[1], fs); a2.highPass (p[0], p[1], fs); a3.lowPass (std::min (p[2], 0.45 * fs), p[3], fs);
+            b1.highPass (p[4], p[5], fs); b2.highPass (p[6], p[7], fs); part = p[8];
+        }
+        void reset() { a1.reset(); a2.reset(); a3.reset(); b1.reset(); b2.reset(); env = 0; }
+        inline double process (double x) { return part * a3.process (a2.process (a1.process (x))) + b2.process (b1.process (x)); }
+        std::complex<double> at (double f, double fs) const
+        {
+            auto h = [&] (const Biquad& b) { const double w = 2 * kPi * f / fs; const auto z1 = std::polar (1.0, -w), z2 = z1 * z1;
+                                              return (b.b0 + b.b1 * z1 + b.b2 * z2) / (1.0 + b.a1 * z1 + b.a2 * z2); };
+            return part * h (a1) * h (a2) * h (a3) + h (b1) * h (b2);
+        }
     };
-    // HIGH (en série) : gain (dB), cloche (f, Q, dB), plateau aigu (f, Q, dB), cloche (f, Q, dB) ; positions kHighX.
-    inline constexpr double kHighX[11] = { 0, 0.03, 0.06, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0 };
-    inline constexpr double kHighTab[11][10] = {
-        { 0, 1500, 0.8, 0, 9000, 0.7, 0, 4000, 1, 0 },
-        { 2.1825e-05, 2393.27, 1.56102, -0.182947, 9738.93, 0.685903, 0.014463, 5445.4, 0.784021, -0.230573 },
-        { -0.00114649, 2270.7, 2.22168, -0.283786, 12174.8, 0.915971, 0.0626442, 5027.88, 0.781751, -0.369666 },
-        { -0.00197634, 2221.83, 2.57168, -0.434409, 11740.4, 1.02352, 0.181495, 4748.08, 0.821018, -0.566086 },
-        { -0.00179012, 2189.17, 2.41184, -0.61825, 10913.1, 0.86658, 0.543385, 4604.45, 0.84863, -0.833273 },
-        { 0.00014379, 2144.79, 2.16181, -0.728963, 10278, 0.78911, 1.02719, 4517.55, 0.850503, -1.01345 },
-        { 0.00440787, 2065.77, 1.97142, -0.791866, 9726.11, 0.748952, 1.60716, 4386.63, 0.829993, -1.12596 },
-        { 0.0116703, 1899.85, 2.12841, -0.806752, 9060.03, 0.724431, 2.04558, 4057.09, 0.775604, -1.20236 },
-        { 0.0198757, 1762.44, 2.38442, -0.868558, 8989.05, 0.708202, 2.35426, 3575.02, 0.768577, -1.17066 },
-        { 0.0358852, 1652.47, 1.94265, -0.932022, 8979.47, 0.71212, 2.64888, 3185.01, 0.786851, -1.00357 },
-        { 0.0582957, 1510.83, 1.80787, -1.087, 8927.49, 0.715576, 2.94614, 2681.23, 0.880529, -0.830922 }
+
+    // loi d'une voie, constantes préparées une fois par changement de réglage
+    struct Law
+    {
+        double k = 0, invT = 1, n = 1, p = 0;
+        void set (const double* l)               // G, k, T, n, r
+        {
+            k = l[1]; invT = std::pow (10.0, -l[2] / 20.0); n = l[3]; p = l[4] / l[3];
+        }
+        // réduction du gain en népers (>= 0) pour un niveau e
+        inline double reduction (double e) const
+        {
+            const double u = e * invT;
+            return u < 0.01 ? 0.0 : p * std::log1p (std::pow (u, n));
+        }
     };
-
-    // plateau aigu RBJ défini par son Q (forme de la mesure : léger creux avant la montée)
-    inline void highShelfQ (Biquad& b, double f, double q, double db, double fs)
-    {
-        const double A = std::pow (10.0, db / 40.0), w = 2 * kPi * std::min (f, 0.45 * fs) / fs, c = std::cos (w), s = std::sin (w);
-        const double al = s / (2 * q), sa = 2 * std::sqrt (A) * al;
-        b.set (A * ((A + 1) + (A - 1) * c + sa), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - sa),
-               (A + 1) - (A - 1) * c + sa, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sa);
-    }
-
-    // gain (dB) d'un biquad à la fréquence f
-    inline double biquadDbAt (const Biquad& b, double f, double fs)
-    {
-        const double w = 2 * kPi * f / fs;
-        const std::complex<double> z1 = std::polar (1.0, -w), z2 = z1 * z1;
-        const auto h = (b.b0 + b.b1 * z1 + b.b2 * z2) / (1.0 + b.a1 * z1 + b.a2 * z2);
-        return gainToDb (std::abs (h));
-    }
-
-    // paramètres interpolés d'une table (position 0..1)
-    inline void lerpRow (const double (*tab)[10], const double* xs, int n, double x, double* out)
-    {
-        x = std::clamp (x, 0.0, 1.0);
-        int i = 0;
-        while (i < n - 2 && x > xs[i + 1]) ++i;
-        const double t = (x - xs[i]) / (xs[i + 1] - xs[i]);
-        for (int k = 0; k < 10; ++k) out[k] = tab[i][k] + (tab[i + 1][k] - tab[i][k]) * t;
-    }
 
     //------------------------------------------------------------------ moteur complet (stéréo, au taux suréchantillonné)
-    // MID AIR et HIGH AIR : égalisation calée sur la mesure (aucune distorsion, aucune compression, aucune latence propre).
     struct Engine
     {
-        Biquad eq[2][6];                         // MID : cloche, plateau, plateau ; HIGH : cloche, plateau, cloche
-        double gain = 1.0, gainT = 1.0;
-        double fs = 96000.0;
-        double midAmt = 0, highAmt = 0, midSm = 0, highSm = 0, aAmt = 0;
+        Side sm[2], sh[2];
+        double fs = 96000.0, aA = 1, aR = 0, aAH = 1, aRH = 0, gAH = 1, gRH = 0, aAmt = 0;
+        double vH[2] {};                         // réduction HIGH lissée (népers, >= 0)
+        double midAmt = 0, highAmt = 0, midSm = 0, highSm = 0;
+        Law lawM, lawH;
+        double fM = 1, fH = 1, gain = 1, gainT = 1;
         double lastMid = -1, lastHigh = -1;
-        double link = 1.0;                       // gardé pour l'interface (l'égalisation est la même sur les deux canaux)
+        double link = 1.0;                       // 1 = détecteurs liés gauche / droite
         int coefCount = 0;
-        double hpZ[2] {}, hpA = 0, envA = 0, envR = 0, env[2] {};
-        double shownMid = 0, shownHigh = 0;      // gain apporté (dB) : à 5 kHz pour MID, ajout de HIGH à 14 kHz
-        double shownLevel = 0;                   // niveau des aigus (> 3 kHz), pour l'écran
+        std::complex<double> smAt5k {}, shAt14k {};
+        double shownMid = 0, shownHigh = 0, shownLevel = 0;
 
         void prepare (double sampleRate)
         {
             fs = sampleRate;
+            aA = 1.0 - std::exp (-1.0 / (kAttack * fs));
+            aR = 1.0 - std::exp (-1.0 / (kRelease * fs));
+            aAH = 1.0 - std::exp (-1.0 / (kAttackH * fs));  aRH = 1.0 - std::exp (-1.0 / (kReleaseH * fs));
+            gAH = 1.0 - std::exp (-1.0 / (kGainAttH * fs)); gRH = 1.0 - std::exp (-1.0 / (kGainRelH * fs));
+            vH[0] = vH[1] = 0;
             aAmt = 1.0 - std::exp (-1.0 / (0.02 * fs));
-            hpA  = std::exp (-2 * kPi * 3000.0 / fs);
-            envA = 1.0 - std::exp (-1.0 / (0.002 * fs));
-            envR = 1.0 - std::exp (-1.0 / (0.12 * fs));
-            midSm = midAmt; highSm = highAmt; lastMid = lastHigh = -1;
-            updateCoefs();
-            gain = gainT;
-            for (auto& ch : eq) for (auto& b : ch) b.reset();
-            hpZ[0] = hpZ[1] = env[0] = env[1] = 0;
-            coefCount = 0;
+            for (int c = 0; c < 2; ++c) { sm[c].design (kSM, fs); sh[c].design (kSH, fs); sm[c].reset(); sh[c].reset(); }
+            smAt5k = sm[0].at (5000, fs); shAt14k = sh[0].at (14000, fs);
+            midSm = midAmt; highSm = highAmt; lastMid = lastHigh = -1; updateLaws(); gain = gainT; coefCount = 0;
         }
 
         void setAmounts (double m, double h) { midAmt = std::clamp (m, 0.0, 1.0); highAmt = std::clamp (h, 0.0, 1.0); }
 
-        void updateCoefs()
+        void updateLaws()
         {
             if (std::abs (midSm - lastMid) < 1.0e-6 && std::abs (highSm - lastHigh) < 1.0e-6) return;
             lastMid = midSm; lastHigh = highSm;
-            static const double midX[21] = { 0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1 };
-            double m[10], h[10];
-            lerpRow (kMidTab, midX, 21, midSm, m);
-            lerpRow (kHighTab, kHighX, 11, highSm, h);
-            for (int c = 0; c < 2; ++c)
-            {
-                eq[c][0].peak (std::min (m[1], 0.45 * fs), m[2], m[3], fs);
-                highShelfQ (eq[c][1], m[4], m[5], m[6], fs);
-                highShelfQ (eq[c][2], m[7], m[8], m[9], fs);
-                eq[c][3].peak (std::min (h[1], 0.45 * fs), h[2], h[3], fs);
-                highShelfQ (eq[c][4], h[4], h[5], h[6], fs);
-                eq[c][5].peak (std::min (h[7], 0.45 * fs), h[8], h[9], fs);
-            }
-            gainT = dbToGain (m[0] + h[0]);
-            shownMid  = m[0] + biquadDbAt (eq[0][0], 5000, fs) + biquadDbAt (eq[0][1], 5000, fs) + biquadDbAt (eq[0][2], 5000, fs);
-            shownHigh = h[0] + biquadDbAt (eq[0][3], 14000, fs) + biquadDbAt (eq[0][4], 14000, fs) + biquadDbAt (eq[0][5], 14000, fs);
+            double lm[5], lh[5]; lerp5 (kMidLaw, midSm, lm); lerp5 (kHighLaw, highSm, lh);
+            lawM.set (lm); lawH.set (lh);
+            fM = bilin3 (kFM, midSm, highSm); fH = bilin3 (kFH, midSm, highSm);
+            gainT = dbToGain (lm[0] + lh[0] + bilin3 (kDG, midSm, highSm));
         }
 
         inline void process (double& l, double& r, int numCh)
         {
             midSm += (midAmt - midSm) * aAmt; highSm += (highAmt - highSm) * aAmt;
-            if (++coefCount >= 32) { coefCount = 0; updateCoefs(); }
+            if (++coefCount >= 32) { coefCount = 0; updateLaws(); }
             gain += (gainT - gain) * aAmt;
 
-            double x[2] = { l, r };
+            double x[2] = { l, r }, ym[2] {}, yh[2] {};
             for (int c = 0; c < numCh; ++c)
             {
-                // niveau des aigus pour l'écran (passe-haut 1er ordre à 3 kHz + suivi crête)
-                const double hp = x[c] - hpZ[c]; hpZ[c] = x[c] * (1 - hpA) + hpZ[c] * hpA;
-                const double a = std::abs (hp);
-                env[c] += (a - env[c]) * (a > env[c] ? envA : envR);
-
-                double y = x[c];
-                for (auto& b : eq[c]) y = b.process (y);
-                x[c] = y * gain;
+                ym[c] = sm[c].process (x[c]); yh[c] = sh[c].process (x[c]);
+                const double am = std::abs (ym[c]), ah = std::abs (yh[c]);
+                sm[c].env += (am - sm[c].env) * (am > sm[c].env ? aA : aR);
+                sh[c].env += (ah - sh[c].env) * (ah > sh[c].env ? aAH : aRH);
             }
-            shownLevel = std::max (shownLevel, std::max (env[0], numCh > 1 ? env[1] : 0.0));
+            double eM[2] = { sm[0].env, sm[1].env }, eH[2] = { sh[0].env, sh[1].env };
+            if (numCh > 1 && link > 0.5) { eM[0] = eM[1] = std::max (eM[0], eM[1]); eH[0] = eH[1] = std::max (eH[0], eH[1]); }
+            double cm = 0, ch = 0;
+            for (int c = 0; c < numCh; ++c)
+            {
+                const bool same = c == 1 && link > 0.5;            // détecteurs liés : même gain à gauche et à droite
+                if (lawM.k > 0.0 && ! same) cm = fM * lawM.k * std::exp (-lawM.reduction (eM[c] / kCalM));
+                if (lawH.k > 0.0)
+                {
+                    if (same) vH[1] = vH[0];
+                    else
+                    {
+                        const double v = lawH.reduction (eH[c] / kCalH);
+                        vH[c] += (v - vH[c]) * (v > vH[c] ? gAH : gRH);
+                        ch = fH * lawH.k * std::exp (-vH[c]);
+                    }
+                }
+                x[c] = gain * (x[c] + cm * ym[c] + ch * yh[c]);
+            }
+            if (coefCount == 0)
+            {
+                shownMid  = gainToDb (std::abs (1.0 + cm * smAt5k));
+                shownHigh = gainToDb (std::abs (1.0 + ch * shAt14k));
+            }
+            shownLevel = std::max (shownLevel, std::max (eH[0], numCh > 1 ? eH[1] : 0.0));
             l = x[0]; if (numCh > 1) r = x[1];
         }
     };
