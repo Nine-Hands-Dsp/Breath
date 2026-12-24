@@ -14,7 +14,7 @@ AudioProcessorValueTreeState::ParameterLayout BreathProcessor::createLayout()
     l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "highAir", 1 }, "High Air", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pc));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "link", 1 }, "Link", false));
     l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "trim", 1 }, "Trim", NormalisableRange<float> (-12.0f, 12.0f, 0.01f), 0.0f, dB));
-    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "quality", 1 }, "Oversampling", StringArray { "Off", "2x", "4x" }, 1));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "quality", 1 }, "Oversampling", StringArray { "Off", "2x", "4x" }, 0));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "stereoLink", 1 }, "Stereo Link", true));
     return l;
 }
@@ -149,12 +149,13 @@ void BreathProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi
     const double trimT = Decibels::decibelsToGain ((double) prm.trim->load());
     const double powerT = prm.power->load() > 0.5f ? 1.0 : 0.0;
     const double aSm = 1.0 - std::exp (-1.0 / (0.02 * sr));
+    const double aTrim = 1.0 - std::exp (-1.0 / (0.001 * sr));            // TRIM suit en ~3 ms
     const int fadeLen = jmax (1, (int) (0.03 * sr));
     float pk[2] = { 0, 0 }; double ms[2] = { 0, 0 };
     bool clip = false;
     for (int i = 0; i < n; ++i)
     {
-        trimSm += (trimT - trimSm) * aSm;
+        trimSm += (trimT - trimSm) * aTrim;
         powerSm += (powerT - powerSm) * aSm;
         double fade = 1.0;
         if (fadeIn > 0) { fade = 1.0 - (double) fadeIn / fadeLen; --fadeIn; }
@@ -189,8 +190,8 @@ void BreathProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi
     if (clip) clipped = true;
     const float on = (float) powerSm;
     hfLevel   = (float) breath::gainToDb (engine.shownLevel);
-    midBoost  = (float) (engine.shownMid  + 1.5 * engine.midSm)  * on;    // dynamique + part statique
-    highBoost = (float) (engine.shownHigh + 2.5 * engine.highSm) * on;
+    midBoost  = (float) engine.shownMid  * on;
+    highBoost = (float) engine.shownHigh * on;
 }
 
 //==============================================================================
@@ -269,7 +270,7 @@ const std::vector<BreathProcessor::FactoryPreset>& BreathProcessor::factoryPrese
         { "Mix Bus Air", { { "midAir", 15.0f }, { "highAir", 30.0f }, { "link", 1.0f }, { "trim", -0.5f } } },
         { "Master Sheen", { { "midAir", 10.0f }, { "highAir", 20.0f }, { "link", 1.0f }, { "trim", -0.3f } } },
         { "Dull Recording Rescue", { { "midAir", 55.0f }, { "highAir", 65.0f }, { "trim", -2.0f } } },
-        { "Full Fresh", { { "midAir", 100.0f }, { "highAir", 100.0f }, { "link", 1.0f }, { "trim", -3.0f } } },
+        { "Full Air", { { "midAir", 100.0f }, { "highAir", 100.0f }, { "link", 1.0f }, { "trim", -3.0f } } },
     };
     return p;
 }

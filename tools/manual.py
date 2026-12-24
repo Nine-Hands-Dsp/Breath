@@ -108,11 +108,10 @@ f = [NextPageTemplate("p"), Spacer(1, 1), PageBreak()]
 # ---------- 1. Présentation ----------
 f.append(P("1. Présentation", "h1"))
 f += [P("<b>Breath</b> ajoute de la brillance, de la présence et de l'« air » à une voix, un instrument ou un mix entier, <b>sans rendre le son agressif</b>. Deux réglages suffisent : <b>MID AIR</b> pour la présence, <b>HIGH AIR</b> pour l'air."),
-      P("Il s', lui-même inspiré des « exciters » à base de <b>Dolby A</b> modifiés des studios : on n'y utilise que l'encodeur, sans décodage, sur les bandes aiguës. Breath reprend ce principe avec son propre moteur :")]
-f += bullets(["<b>Les détails faibles sont remontés fortement</b> (souffle, consonnes légères, queues de reverb, attaques douces) : jusqu'à +10 dB en MID AIR et +12 dB en HIGH AIR, réglage à 100 %.",
-              "<b>Les aigus forts le sont très peu</b> (sifflantes, cymbales, attaques dures) : environ +2 dB. C'est ce qui donne de l'air sans dureté ni sifflement.",
-              "<b>Une part « exciter »</b> : un écrêteur doux sur la voie ajoutée produit des harmoniques fines sur les attaques.",
-              "<b>Une petite part fixe</b> (cloche large à 5 kHz, plateau à 12 kHz) garde un peu d'air sur les passages forts."])
+      P("Breath travaille comme une égalisation douce, calée sur des mesures :")]
+f += bullets(["<b>MID AIR</b> monte progressivement les aigus à partir de 2 kHz environ, jusqu'à +10,6 dB vers 20 kHz à 100 %, avec un léger creux vers 1,3 kHz qui évite la dureté.",
+              "<b>HIGH AIR</b> ajoute de l'air au-dessus de 9 kHz environ, jusqu'à +3 dB de plus en haut du spectre.",
+              "<b>Aucune distorsion ni compression</b> : le traitement est propre, sans latence."])
 f.append(P("À 0 %, Breath est parfaitement neutre (0,000 dB mesuré). Les bandes sont séparées par des filtres Linkwitz-Riley qui restent en phase : l'air s'ajoute sans creux aux fréquences de coupure."))
 
 # ---------- 2. Installation ----------
@@ -142,7 +141,7 @@ ov = [["N°", "Élément", "Rôle"],
       ["11", "OUTPUT", "Vumètre de sortie RMS, gauche et droite (section 6)."],
       ["12", "CLIP, PEAK, RMS", "Témoin d'écrêtage, crête maximale et niveau RMS en chiffres (section 6)."],
       ["13", "TRIM", "Volume de sortie, −12 à +12 dB."],
-      ["14", "2X / SAMPLE", "Suréchantillonnage : chaque clic passe à 1X, 2X puis 4X."]]
+      ["14", "2X / SAMPLE", "Suréchantillonnage : chaque clic passe à OFF, 2X puis 4X."]]
 f.append(table(ov, [10 * mm, 34 * mm, W - 44 * mm]))
 
 # ---------- 4. Réglages ----------
@@ -222,7 +221,7 @@ f.append(table([["Preset", "Réglages"],
                 ["Mix Bus Air", "MID 15 %, HIGH 30 %, LINK, TRIM −0,5 dB : bus de mixage."],
                 ["Master Sheen", "MID 10 %, HIGH 20 %, LINK, TRIM −0,3 dB : touche finale au mastering."],
                 ["Dull Recording Rescue", "MID 55 %, HIGH 65 %, TRIM −2 dB : prise terne."],
-                ["Full Fresh", "MID 100 %, HIGH 100 %, LINK, TRIM −3 dB : effet maximal."]],
+                ["Full Air", "MID 100 %, HIGH 100 %, LINK, TRIM −3 dB : effet maximal."]],
                [44 * mm, W - 44 * mm]))
 f.append(P("Les presets ne changent ni Power, ni le suréchantillonnage, ni la liaison stéréo.", "small"))
 
@@ -237,11 +236,10 @@ f += bullets(["Sur une voix, placez Breath <b>après</b> la compression et le de
 # ---------- 11. Caractéristiques ----------
 f.append(KeepTogether([P("11. Caractéristiques techniques", "h1"), table([
     ["Format", "VST3 (Windows 64 bits, macOS universel), mono ou stéréo"],
-    ["Moteur", "3 bandes Linkwitz-Riley 24 dB/oct (3 kHz, 9 kHz) en phase ; voie latérale par bande façon encodeur Dolby A : détecteur crête à deux relâchements (rapide 45 / 30 ms, lent 420 / 300 ms), gain bas niveau jusqu'à +10 / +12 dB, sortie plafonnée en douceur (−30 / −36 dBFS), écrêteur doux ; part fixe : cloche +1,5 dB à 5 kHz, plateau +2,5 dB à 12 kHz (à 100 %)"],
-    ["Liaison stéréo", "détecteurs liés par défaut (désactivable)"],
-    ["Suréchantillonnage", "1x, 2x (par défaut), 4x ; filtres demi-bande IIR ; latence 0, 4 ou 6 échantillons"],
-    ["Harmoniques", "−53 à −46 dB sous la fondamentale (sinus à −6 dBFS, HIGH AIR 100 %)"],
-    ["Neutralité", "0,000 dB à 0 % ; transitions de réglage lissées (20 ms)"],
+    ["Moteur", "égalisation calée sur mesures (tiers d'octave) : MID AIR = cloche + deux plateaux aigus, HIGH AIR = cloche + plateau + cloche, en série ; tables de 21 et 11 positions interpolées"],
+        ["Suréchantillonnage", "Off (par défaut), 2x, 4x ; filtres demi-bande IIR ; latence 0, 4 ou 6 échantillons"],
+    ["Harmoniques", "aucune ajoutée (traitement linéaire)"],
+    ["Neutralité", "0,000 dB à 0 % ; transitions de réglage lissées (20 ms, TRIM 3 ms)"],
     ["Charge processeur", "environ 1 % d'un cœur en 1x, 2 % en 2x, 4 % en 4x (48 kHz, mesure indicative)"],
     ["MIDI", "MIDI Learn sur tous les réglages, aucun CC par défaut"],
     ["Fenêtre", "60 / 75 / 100 %, jusqu'à 150 %, jamais sous 60 % ; anti-gel v2 sous Windows"]],

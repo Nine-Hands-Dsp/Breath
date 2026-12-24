@@ -1,5 +1,12 @@
 # Breath - historique des modifications
 
+## 1.1.3 (24 déc. 2026)
+- MID AIR et HIGH AIR : nouvelle courbe sur toute la course (montée des aigus dès 2 kHz jusqu'à +10,6 dB à 100 %, léger creux vers 1,3 kHz, grave +0,6 dB ; HIGH AIR jusqu'à +3 dB de plus tout en haut). Écart mesuré avec la cible : 0,22 dB au plus sur tous les réglages testés (jusqu'à 10 dB avant).
+- Son propre : plus de distorsion ajoutée ni de compression.
+- TRIM suit le potard en 3 ms (31 ms avant).
+- Suréchantillonnage sur OFF par défaut pour les nouvelles instances : aucune latence.
+- Preset « Full Fresh » renommé « Full Air ».
+
 ## 1.1.2 (20 déc. 2026)
 - Nom de fabricant « Nine Hands DSP » au lieu de « NINE HANDS | DSP » : REAPER range désormais le plugin dans le dossier « Nine Hands DSP » (il coupait l'ancien nom au « | » et affichait « NINE HANDS »). Les projets existants retrouvent le plugin normalement.
 

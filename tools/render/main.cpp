@@ -183,32 +183,6 @@ int main (int argc, char** argv)
             std::cout << "\n";
         }
 
-        //---------------------------------------------------------- 3 bis. sur de la musique : gain réel par bande
-        std::cout << "== Musique (crete ~ -6 dBFS) : gain 3-9 kHz / > 9 kHz / global ==\n";
-        for (auto [m, h] : { std::pair<float, float> { 50, 0 }, { 100, 0 }, { 0, 50 }, { 0, 100 }, { 50, 50 }, { 100, 100 } })
-        {
-            BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B); setP (p, "midAir", m); setP (p, "highAir", h);
-            p.prepareToPlay (fs, B);
-            TestMusic tm (fs); AudioBuffer<float> buf (2, B);
-            breath::Split3 si, so; si.prepare (fs); so.prepare (fs);
-            double eiM = 0, eoM = 0, eiH = 0, eoH = 0, eiA = 0, eoA = 0;
-            const int blocks = (int) (8 * fs / B);
-            for (int k = 0; k < blocks; ++k)
-            {
-                float in[B];
-                for (int i = 0; i < B; ++i) { float a, b; tm.next (a, b); a *= 0.5f; b *= 0.5f; buf.setSample (0, i, a); buf.setSample (1, i, b); in[i] = a; }
-                p.processBlock (buf, midi);
-                for (int i = 0; i < B; ++i)
-                {
-                    double l1, m1, h1, l2, m2, h2; const double y = buf.getSample (0, i);
-                    si.process (0, in[i], l1, m1, h1); so.process (0, y, l2, m2, h2);
-                    if (k > 40) { eiM += m1 * m1; eoM += m2 * m2; eiH += h1 * h1; eoH += h2 * h2; eiA += (double) in[i] * in[i]; eoA += y * y; }
-                }
-            }
-            std::cout << "  MID " << m << " HIGH " << h << " :  " << String (10 * std::log10 (eoM / eiM), 2) << " / " << String (10 * std::log10 (eoH / eiH), 2)
-                      << " / " << String (10 * std::log10 (eoA / eiA), 2) << " dB\n";
-        }
-
         //---------------------------------------------------------- 4. LINK
         {
             BreathProcessor p; p.setPlayConfigDetails (2, 2, fs, B); p.prepareToPlay (fs, B);
