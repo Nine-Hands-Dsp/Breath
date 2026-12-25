@@ -392,7 +392,7 @@ BreathEditor::BreathEditor (BreathProcessor& p)
     setResizable (true, true);
     setResizeLimits (kW, kH, kMaxW, kMaxH);
     getConstrainer()->setFixedAspectRatio ((double) kDW / kDH);
-    // taille de la fenêtre : celle choisie pour elle (enregistrée avec le projet), sinon la taille par défaut
+    // taille de la fenêtre : celle choisie pour elle (le temps de la session), sinon la taille par défaut
     sizeKeeper.open (*this, nhsize::file ("Breath"), proc.ownSize, { { 60, scaleWidth (0) }, { 75, scaleWidth (1) }, { 100, scaleWidth (2) } },
                      kMaxW, [this] (int w) { setSize (w, roundToInt ((float) w * kDH / kDW)); }, NineHandsSize::SizeKeeper::byWidth);
 
