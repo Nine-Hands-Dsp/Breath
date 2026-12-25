@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include "BreathDsp.h"
+#include "NineHandsSize.h"
 
 //==============================================================================
 // Breath (NINE HANDS | DSP) : processeur d'aigus dynamique
@@ -55,7 +56,7 @@ public:
     std::atomic<int> latencyNow { 0 };
 
     //------------------------------------------------------------------ réglages de l'interface (enregistrés avec le projet)
-    std::atomic<int> uiSizeIdx { -1 };       // -1 = taille par défaut (60 %)
+    NineHandsSize::OwnSize ownSize;          // taille choisie pour cette fenêtre, enregistrée avec le projet
     std::atomic<int> glowIdx { 2 };          // 25 / 50 / 75 / 100 %
     std::atomic<int> currentPreset { 0 };
     std::atomic<bool> presetDirty { false };
