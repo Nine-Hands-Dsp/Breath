@@ -1,5 +1,4 @@
 #include "PluginEditor.h"
-#include "NineHandsDefaultSize.h"
 #include "NineHandsStatusText.h"
 #include "BinaryData.h"
 
@@ -402,7 +401,7 @@ BreathEditor::BreathEditor (BreathProcessor& p)
     startTimerHz (30);
 }
 
-BreathEditor::~BreathEditor() { stopTimer(); hostLock.detach(); }
+BreathEditor::~BreathEditor() { PopupMenu::dismissAllActiveMenus(); stopTimer(); hostLock.detach(); }
 
 Font BreathEditor::font (int w, float h) const
 {
@@ -410,10 +409,15 @@ Font BreathEditor::font (int w, float h) const
     return fnt (w == 0 ? fonts.reg : w == 1 ? fonts.med : fonts.bold, h);
 }
 
-void BreathEditor::setScaleIndex (int idx)
+int BreathEditor::scaleWidth (int idx)
 {
     static const int ws[3] = { kW, 881, 1175 };
-    const int w = ws[jlimit (0, 2, idx)];
+    return ws[jlimit (0, 2, idx)];
+}
+
+void BreathEditor::setScaleIndex (int idx)
+{
+    const int w = scaleWidth (idx);
     setSize (w, roundToInt ((float) w * kDH / kDW));
 }
 
@@ -517,21 +521,18 @@ void BreathEditor::paint (Graphics& g)
     {
         const auto z = zone::presets;
         const Point<float> c (z.getCentreX(), z.getCentreY() + 1.0f);
-        if (statusShown)
-            drawFitted (g, status, med, 30.0f, 0.6f, c, z.getWidth() - 70.0f, col::accent);
-        else
+        for (int side = 0; side < 2; ++side)
         {
-            drawFitted (g, proc.presetName + (proc.presetDirty.load() ? " *" : ""), med, 30.0f, 0.6f, c, z.getWidth() - 200.0f, col::greyDark);
-            for (int side = 0; side < 2; ++side)
-            {
-                const float cx = side == 0 ? z.getX() + 46.0f : z.getRight() - 46.0f, cy = z.getCentreY(), h = 11.0f;
-                Path t;
-                if (side == 0) t.addTriangle (cx + h * 0.7f, cy - h, cx + h * 0.7f, cy + h, cx - h * 0.9f, cy);
-                else           t.addTriangle (cx - h * 0.7f, cy - h, cx - h * 0.7f, cy + h, cx + h * 0.9f, cy);
-                g.setColour (hoverZone == side + 1 ? col::accent : col::grey);
-                g.fillPath (t);
-            }
+            const float cx = side == 0 ? z.getX() + 46.0f : z.getRight() - 46.0f, cy = z.getCentreY(), h = 11.0f;
+            Path t;
+            if (side == 0) t.addTriangle (cx + h * 0.7f, cy - h, cx + h * 0.7f, cy + h, cx - h * 0.9f, cy);
+            else           t.addTriangle (cx - h * 0.7f, cy - h, cx - h * 0.7f, cy + h, cx + h * 0.9f, cy);
+            g.setColour (hoverZone == side + 1 ? col::accent : col::grey);
+            g.fillPath (t);
         }
+        // entre les flèches, toujours affichées : la ligne d'état ou le nom du preset
+        if (statusShown) drawFitted (g, status, med, 30.0f, 0.6f, c, z.getWidth() - 150.0f, col::accent);
+        else             drawFitted (g, proc.presetName + (proc.presetDirty.load() ? " *" : ""), med, 30.0f, 0.6f, c, z.getWidth() - 200.0f, col::greyDark);
     }
 }
 
@@ -566,7 +567,7 @@ void BreathEditor::mouseDown (const MouseEvent& e)
     }
     if (zone::presets.contains (p))
     {
-        if (statusShown) { statusTime = -10.0; return; }                 // un clic fait revenir la barre de presets
+        statusTime = -10.0;                                              // la ligne d'état ne bloque pas les clics
         if (pillPrev().contains (p)) prevNextPreset (-1);
         else if (pillNext().contains (p)) prevNextPreset (1);
         else
@@ -577,10 +578,11 @@ void BreathEditor::mouseDown (const MouseEvent& e)
             for (int i = 0; i < (int) fp.size(); ++i)
                 m.addItem (i + 1, fp[(size_t) i].name, true, proc.currentPreset.load() == i && ! proc.presetDirty.load());
             m.addSeparator();
-            m.addItem (900, "Save preset...");
-            m.addItem (901, "Load preset...");
-            m.showMenuAsync (PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (toPx (zone::presets))), [this] (int r)
+            m.addItem (900, "Save Preset...");
+            m.addItem (901, "Load Preset...");
+            m.showMenuAsync (NineHandsWindow::centredOn (m, menuLnf, localAreaToGlobal (toPx (zone::presets))), [this, alive = Component::SafePointer<Component> (this)] (int r)
             {
+                if (alive == nullptr) return;
                 if (r >= 1 && r < 900) proc.loadFactoryPreset (r - 1);
                 else if (r == 900) savePreset();
                 else if (r == 901) loadPreset();
@@ -613,7 +615,7 @@ void BreathEditor::savePreset()
     {
         auto f = fc.getResult();
         if (f == File()) return;
-        f = f.withFileExtension ("breath");
+        f = NineHandsSettings::withExtension (f, "breath");
         if (auto xml = proc.savePresetTree().createXml()) xml->writeTo (f);
         proc.presetName = f.getFileNameWithoutExtension();
         proc.presetDirty = false; proc.currentPreset = -1;
@@ -649,9 +651,10 @@ void BreathEditor::showParamMidiMenu (RangedAudioParameter* p, const String& tit
     BreathMenu::addHeader (m, fonts, BreathMenu::icoMidi, col::accent, title, cc >= 0 ? "MIDI CC " + String (cc) : String ("No MIDI CC"));
     m.addItem (1, "MIDI Learn", true, proc.learnParam.load() == pi);
     if (cc >= 0) m.addItem (2, "Clear MIDI");
-    if (proc.learnParam.load() >= 0) m.addItem (3, "Cancel MIDI learn");
-    m.showMenuAsync (menuAt(), [this, pi] (int r)
+    if (proc.learnParam.load() >= 0) m.addItem (3, "Cancel MIDI Learn");
+    m.showMenuAsync (menuAt(), [this, pi, alive = Component::SafePointer<Component> (this)] (int r)
     {
+        if (alive == nullptr) return;
         if (r == 1) proc.learnParam = pi;
         else if (r == 2) proc.clearMidiFor (pi);
         else if (r == 3) proc.learnParam = -1;
@@ -661,41 +664,42 @@ void BreathEditor::showParamMidiMenu (RangedAudioParameter* p, const String& tit
 void BreathEditor::showMainMenu()
 {
     PopupMenu m; m.setLookAndFeel (&menuLnf);
-    BreathMenu::addHeader (m, fonts, BreathMenu::icoEq, col::accent, "Breath", "Dynamic air processor");
+    BreathMenu::addHeader (m, fonts, BreathMenu::icoEq, col::accent, "Breath", "Dynamic Air Processor");
     PopupMenu pres, os, midi, size, gl;
     const auto& fp = BreathProcessor::factoryPresets();
     for (int i = 0; i < (int) fp.size(); ++i) pres.addItem (1 + i, fp[(size_t) i].name, true, proc.currentPreset.load() == i && ! proc.presetDirty.load());
     pres.addSeparator();
-    pres.addItem (90, "Save preset...");
-    pres.addItem (91, "Load preset...");
+    pres.addItem (90, "Save Preset...");
+    pres.addItem (91, "Load Preset...");
     const double fs = jmax (1.0, proc.currentRate.load());
     for (int i = 0; i < 3; ++i)
         os.addItem (110 + i, (i == 0 ? String ("Off") : String (BreathProcessor::osFactor (i)) + "x") + "   (" + String (1000.0 * proc.latencyFor (i) / fs, 2) + " ms)", true, (int) proc.prm.quality->load() == i);
     midi.addItem (160, "Right-click a knob or button to learn", false, false);
-    if (proc.learnParam.load() >= 0) midi.addItem (161, "Cancel MIDI learn");
-    midi.addItem (162, "Clear all MIDI");
+    if (proc.learnParam.load() >= 0) midi.addItem (161, "Cancel MIDI Learn");
+    midi.addItem (162, "Clear All MIDI");
     static const char* sz[3] = { "60 %", "75 %", "100 %" };
     const int defSz = nhsize::defaultIndex ("Breath", 3);
     const int cur = nhsize::openIndex ("Breath", proc.uiSizeIdx.load(), 3);
     PopupMenu defSizes;
     for (int i = 0; i < 3; ++i)
     {
-        size.addItem (170 + i, String (sz[i]) + (i == defSz ? "  (default)" : ""), true, cur == i);
+        size.addItem (170 + i, String (sz[i]) + (i == defSz ? "  (Default)" : ""), true, cur == i);
         defSizes.addItem (nhsize::idDefault + i, sz[i], true, i == defSz);
     }
     size.addSeparator();
-    size.addSubMenu ("Default size", defSizes);
+    size.addSubMenu ("Default Size", defSizes);
     for (int i = 0; i < 4; ++i) gl.addItem (180 + i, String ((i + 1) * 25) + " %", true, proc.glowIdx.load() == i);
     m.addSubMenu ("Presets", pres);
-    m.addItem (140, "Link Mid Air and High Air", true, proc.prm.link->load() > 0.5f);
-    m.addItem (141, "Stereo link", true, proc.prm.stereoLink->load() > 0.5f);
+    m.addItem (140, "Link Mid Air And High Air", true, proc.prm.link->load() > 0.5f);
+    m.addItem (141, "Stereo Link", true, proc.prm.stereoLink->load() > 0.5f);
     m.addSubMenu ("Oversampling", os);
     m.addSeparator();
     m.addSubMenu ("MIDI", midi);
-    m.addSubMenu ("Plugin size", size);
-    m.addSubMenu ("Glow intensity", gl);
-    m.showMenuAsync (menuAt(), [this] (int r)
+    m.addSubMenu ("Plugin Size", size);
+    m.addSubMenu ("Glow Intensity", gl);
+    m.showMenuAsync (menuAt(), [this, alive = Component::SafePointer<Component> (this)] (int r)
     {
+        if (alive == nullptr) return;
         if (r >= 1 && r < 90) proc.loadFactoryPreset (r - 1);
         else if (r == 90) savePreset();
         else if (r == 91) loadPreset();
@@ -794,6 +798,7 @@ void BreathEditor::timerCallback()
 {
     const double t = nowS();
     if ((void*) getPeer() != lastPeer || t - lastRendererCheck > 1.0) { useSoftwareRenderer(); trackHostWindow(); }
+    sizeKeeper.tick (*this, getWidth(), [this] { return scaleWidth (nhsize::openIndex ("Breath", proc.uiSizeIdx.load(), 3)); }, [this] (int) { setScaleIndex (nhsize::openIndex ("Breath", proc.uiSizeIdx.load(), 3)); });
     if (pendingSince > 0.0 && t - pendingSince > 1.5 && isShowing())                 // chien de garde
     {
         lastPeer = nullptr; useSoftwareRenderer(); repaint(); pendingSince = 0.0;
@@ -857,7 +862,7 @@ void BreathEditor::timerCallback()
     }
 
     // barre de presets : la ligne d'état remplace le nom ~2,5 s après le dernier réglage (pas de fondu croisé)
-    const bool st = t - statusTime < 2.5;
+    const bool st = t - statusTime < 2.5 && status.isNotEmpty();
     const String pillText = st ? status : proc.presetName + (proc.presetDirty.load() ? " *" : "");
     if (st != statusShown || pillText != shownPill) { statusShown = st; shownPill = pillText; askRepaint (toPx (zone::presets)); }
 

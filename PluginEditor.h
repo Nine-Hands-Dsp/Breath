@@ -4,6 +4,7 @@
 #include "BreathMenu.h"
 #include "BreathSkin.h"
 #include "WindowMinSize.h"
+#include "NineHandsDefaultSize.h"
 
 class BreathEditor;
 
@@ -126,6 +127,7 @@ private:
     friend int main (int, char**);                       // outil de captures (tools/render)
     void timerCallback() override;
     void setScaleIndex (int idx);
+    static int scaleWidth (int idx);               // largeur de la fenetre a chaque taille du menu
     void useSoftwareRenderer();
     void trackHostWindow();
     void prevNextPreset (int dir);
@@ -136,6 +138,7 @@ private:
     void tickMeters();
 
     wiga::WindowMinSize hostLock;
+    nhsize::SizeKeeper sizeKeeper;
     void* lastPeer = nullptr;
     double lastRendererCheck = 0, lastPaint = 0, pendingSince = 0, lastScaleCheck = 0;
     std::unique_ptr<juce::FileChooser> chooser;

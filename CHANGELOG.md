@@ -1,5 +1,12 @@
 # Breath - historique des modifications
 
+## 1.1.7 (25 déc. 2026)
+- Barre de presets : les flèches ◀ ▶ restent toujours affichées, même pendant un réglage, et un clic agit aussi à ce moment-là.
+- Le menu des presets s'ouvre centré sur la barre.
+- L'écran des presets n'est plus jamais vide.
+- Taille par défaut de la fenêtre : elle est gardée dans tous les cas (projet rouvert, chaîne ou preset rappelé), et les fenêtres déjà ouvertes la suivent.
+- Menus communs avec une majuscule à chaque mot.
+
 ## 1.1.6 (25 déc. 2026)
 - Nouveau moteur MID AIR / HIGH AIR : dosage des aigus plus précis à tous les niveaux et à toutes les positions des potards (jusqu'à 6 dB de différence sur les attaques, moins de 1 dB sur les sons tenus).
 - MID AIR freine les attaques immédiatement ; HIGH AIR les freine en deux temps, plus fermement quand le potard est poussé.
