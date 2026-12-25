@@ -60,7 +60,7 @@ void BreathProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     for (int i = 0; i < 3; ++i) maxLat = jmax (maxLat, latencyFor (i));
     for (auto& d : dryDl) d.prepare (maxLat + 8);
     dry.setSize (2, maxBlock);
-    trimSm = Decibels::decibelsToGain ((double) prm.trim->load());
+    trimSm = Decibels::decibelsToGain ((double) prm.trim->load()); trimRamp.jump (trimSm);
     powerSm = prm.power->load() > 0.5f ? 1.0 : 0.0;
     engine.setAmounts (prm.midAir->load() * 0.01, prm.highAir->load() * 0.01);
     activeOs = -1;
@@ -149,13 +149,13 @@ void BreathProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi
     const double trimT = Decibels::decibelsToGain ((double) prm.trim->load());
     const double powerT = prm.power->load() > 0.5f ? 1.0 : 0.0;
     const double aSm = 1.0 - std::exp (-1.0 / (0.02 * sr));
-    const double aTrim = 1.0 - std::exp (-1.0 / (0.001 * sr));            // TRIM suit en ~3 ms
+    trimRamp.to (trimT, (int) std::lround (breath::kRampMs * 0.001 * sr));
     const int fadeLen = jmax (1, (int) (0.03 * sr));
     float pk[2] = { 0, 0 }; double ms[2] = { 0, 0 };
     bool clip = false;
     for (int i = 0; i < n; ++i)
     {
-        trimSm += (trimT - trimSm) * aTrim;
+        trimSm = trimRamp.next();
         powerSm += (powerT - powerSm) * aSm;
         double fade = 1.0;
         if (fadeIn > 0) { fade = 1.0 - (double) fadeIn / fadeLen; --fadeIn; }

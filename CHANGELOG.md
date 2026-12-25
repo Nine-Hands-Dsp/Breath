@@ -1,5 +1,11 @@
 # Breath - historique des modifications
 
+## 1.1.6 (25 déc. 2026)
+- Nouveau moteur MID AIR / HIGH AIR : dosage des aigus plus précis à tous les niveaux et à toutes les positions des potards (jusqu'à 6 dB de différence sur les attaques, moins de 1 dB sur les sons tenus).
+- MID AIR freine les attaques immédiatement ; HIGH AIR les freine en deux temps, plus fermement quand le potard est poussé.
+- MID AIR, HIGH AIR et TRIM répondent au potard en 1,3 ms.
+- Charge processeur réduite.
+
 ## 1.1.5 (25 déc. 2026)
 - MID AIR et HIGH AIR réagissent de nouveau au niveau du signal : beaucoup d'air sur un passage calme, peu sur un passage fort (MID AIR 100 % : +12 dB vers 5 kHz à −40 dBFS, +2 dB à −10 dBFS ; HIGH AIR 100 % : jusqu'à +22 dB en haut du spectre).
 - MID AIR freine les attaques en moins d'une milliseconde ; HIGH AIR en quelques millisecondes, avec un retour plus court.

@@ -111,9 +111,9 @@ f += [P("<b>Breath</b> ajoute de la brillance, de la présence et de l'« air »
       P("Breath réagit au niveau réel des aigus :")]
 f += bullets(["<b>MID AIR</b> monte les aigus à partir de 2 kHz environ : jusqu'à +12 dB vers 5 kHz sur un signal calme, environ +2 dB sur un signal fort.",
               "<b>HIGH AIR</b> ajoute de l'air au-dessus de 9 kHz environ : jusqu'à +22 dB sur un signal très calme, environ +3 dB sur un signal fort.",
-              "Les attaques fortes sont freinées en moins d'une milliseconde (MID AIR) ou en quelques millisecondes (HIGH AIR), puis l'air revient en douceur.",
-              "<b>Aucune distorsion</b> : le traitement est propre, sans latence."])
-f.append(P("À 0 %, Breath est parfaitement neutre (0,000 dB mesuré)."))
+              "Les attaques fortes sont freinées immédiatement (MID AIR) ou en quelques millisecondes (HIGH AIR), puis l'air revient en douceur.",
+              "Le traitement est propre, <b>sans saturation ni latence</b>."])
+f.append(P("À 0 %, Breath est transparent (0,02 dB mesuré)."))
 
 # ---------- 2. Installation ----------
 f.append(P("2. Installation", "h1"))
@@ -122,7 +122,7 @@ f.append(P("Téléchargez <b>Breath-VST3-Windows.zip</b>, décompressez-le et co
 f.append(P("macOS", "h2"))
 f.append(P("Téléchargez <b>Breath-VST3-macOS.zip</b>, décompressez-le et copiez <b>Breath.vst3</b> dans <b>~/Library/Audio/Plug-Ins/VST3</b> (binaire universel Apple Silicon et Intel). Le plugin est signé ad hoc : au premier lancement, autorisez-le si besoin dans Réglages Système &gt; Confidentialité et sécurité."))
 f.append(P("Dans Reaper", "h2"))
-f.append(P("Options &gt; Preferences &gt; Plug-ins &gt; VST : <b>Re-scan</b>. Breath apparaît sous le nom <b>Breath (NINE HANDS | DSP)</b>. Il accepte une piste mono ou stéréo et annonce sa latence au DAW, qui la compense (4 échantillons en 2x)."))
+f.append(P("Options &gt; Preferences &gt; Plug-ins &gt; VST : <b>Re-scan</b>. Breath apparaît sous le nom <b>Breath (Nine Hands DSP)</b>. Il accepte une piste mono ou stéréo et annonce sa latence au DAW, qui la compense (4 échantillons en 2x)."))
 f.append(PageBreak())
 
 # ---------- 3. Vue d'ensemble ----------
@@ -135,14 +135,14 @@ ov = [["N°", "Élément", "Rôle"],
       ["4", "MID AIR ADDED", "Air ajouté en ce moment dans la bande de présence."],
       ["5", "HIGH AIR ADDED", "Air ajouté en ce moment au-dessus de 9 kHz."],
       ["6", "Arc des aigus", "Niveau des aigus (au-dessus de 3 kHz) avec sa comète lumineuse."],
-      ["7", "Arcs intérieurs", "Air ajouté par MID (bleu) et HIGH (bleu clair), de 0 à +12 dB."],
+      ["7", "Arcs intérieurs", "Air ajouté par MID (bleu) et HIGH (bleu clair), de 0 à +24 dB."],
       ["8", "MID AIR", "Quantité de présence, 0 à 100 % (section 4)."],
       ["9", "LINK", "Fait bouger MID AIR et HIGH AIR ensemble (section 4). Clic droit : MIDI Learn."],
       ["10", "HIGH AIR", "Quantité d'air, 0 à 100 % (section 4)."],
       ["11", "OUTPUT", "Vumètre de sortie RMS, gauche et droite (section 6)."],
       ["12", "CLIP, PEAK, RMS", "Témoin d'écrêtage, crête maximale et niveau RMS en chiffres (section 6)."],
       ["13", "TRIM", "Volume de sortie, −12 à 0 dB."],
-      ["14", "2X / SAMPLE", "Suréchantillonnage : chaque clic passe à OFF, 2X puis 4X."]]
+      ["14", "SAMPLE", "Suréchantillonnage : chaque clic passe à 2X, 4X puis OFF."]]
 f.append(table(ov, [10 * mm, 34 * mm, W - 44 * mm]))
 
 # ---------- 4. Réglages ----------
@@ -155,9 +155,9 @@ f.append(P("Agit <b>au-dessus de 9 kHz</b> : souffle, ouverture, brillance d'un 
 f.append(P("Pourquoi le résultat dépend du niveau", "h2"))
 f.append(P("Breath réagit au <b>niveau réel</b> des aigus : plus une piste est calme dans l'aigu, plus elle reçoit d'air. Sur un mix déjà très brillant, l'effet reste discret ; sur une prise terne, il est net."))
 f.append(table([["Niveau du signal", "−60 dBFS", "−40 dBFS", "−30 dBFS", "−20 dBFS", "−10 dBFS"],
-                ["MID AIR 100 % (5 kHz)", "+11,9 dB", "+11,8 dB", "+6,9 dB", "+3,6 dB", "+2,0 dB"],
-                ["HIGH AIR 100 % (12 kHz)", "+21,8 dB", "+18,4 dB", "+10,8 dB", "+5,6 dB", "+3,1 dB"],
-                ["MID / HIGH 50 %", "+7,1 / +14,3 dB", "+6,9 / +11,7 dB", "+3,9 / +7,1 dB", "+2,2 / +3,8 dB", "+1,6 / +2,3 dB"]],
+                ["MID AIR 100 % (5 kHz)", "+12,0 dB", "+11,8 dB", "+6,8 dB", "+3,6 dB", "+2,0 dB"],
+                ["HIGH AIR 100 % (12 kHz)", "+21,8 dB", "+18,5 dB", "+10,9 dB", "+5,6 dB", "+3,1 dB"],
+                ["MID / HIGH 50 %", "+7,2 / +13,9 dB", "+7,0 / +11,8 dB", "+3,8 / +7,2 dB", "+2,3 / +3,9 dB", "+1,6 / +2,3 dB"]],
                [36 * mm] + [(W - 36 * mm) / 5] * 5))
 f.append(P("LINK", "h2"))
 f.append(P("Quand LINK est allumé (icône bleue du bouton entre les potards), tourner l'un des deux potards déplace l'autre <b>du même écart</b> : on garde l'équilibre présence / air en dosant la quantité globale. Fonctionne aussi avec l'automation et le MIDI. Clic droit sur LINK : MIDI Learn."))
@@ -182,7 +182,7 @@ f.append(Table([[img(meters, 34 * mm), [P("Mesure après Breath et le TRIM, gauc
                 "<b>PEAK</b> : crête maximale en dBFS depuis la dernière remise à zéro ; <b>RMS</b> : niveau RMS actuel (le plus fort des deux canaux).",
                 "<b>CLIP</b> : la LED s'allume en rouge 1,5 s après un dépassement de 0 dBFS ; son halo suit le réglage Glow.",
                 "Un clic dans la zone OUTPUT remet PEAK et CLIP à zéro.",
-                "<b>2X / SAMPLE</b> : suréchantillonnage, chaque clic passe à 1X, 2X puis 4X (2X par défaut ; latence 0, 4 ou 6 échantillons, compensée par le DAW)."])]]],
+                "<b>SAMPLE</b> : suréchantillonnage, chaque clic passe à 2X, 4X puis OFF (OFF par défaut ; latence 0, 4 ou 6 échantillons, compensée par le DAW)."])]]],
                colWidths=[40 * mm, W - 40 * mm], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
 
 # ---------- 7. Menu clic droit ----------
@@ -191,7 +191,7 @@ f.append(table([["Entrée", "Rôle"],
                 ["Presets", "Presets d'usine, Save preset..., Load preset... (fichiers .breath dans Documents/Nine Hands DSP/Breath)."],
                 ["Link Mid Air and High Air", "Même effet que le bouton LINK."],
                 ["Stereo link", "Activé par défaut : les deux canaux réagissent ensemble, l'image stéréo ne bouge pas. Désactivé : chaque canal réagit seul."],
-                ["Oversampling", "1x, 2x (par défaut) ou 4x, avec la latence de chacun (même réglage que le bouton 2X). 2x limite le repliement des harmoniques ajoutées ; 4x n'apporte presque rien de plus."],
+                ["Oversampling", "Off (par défaut), 2x ou 4x, avec la latence de chacun (même réglage que le bouton SAMPLE). Rarement utile : le traitement n'ajoute presque pas d'harmoniques."],
                 ["MIDI", "Cancel MIDI learn, Clear all MIDI. L'apprentissage se fait par clic droit sur un potard ou un bouton."],
                 ["Plugin size", "60 % (par défaut), 75 %, 100 % ; Default size : taille d'ouverture des nouvelles fenêtres."],
                 ["Glow intensity", "Intensité des lumières (écran, halo de la LED CLIP) : 25, 50, 75 ou 100 %."]],
@@ -238,10 +238,10 @@ f += bullets(["Sur une voix, placez Breath <b>après</b> la compression et le de
 f.append(KeepTogether([P("11. Caractéristiques techniques", "h1"), table([
     ["Format", "VST3 (Windows 64 bits, macOS universel), mono ou stéréo"],
     ["Moteur", "deux voies d'aigus parallèles ajoutées au signal, chacune dosée par son propre détecteur de niveau"],
-        ["Suréchantillonnage", "Off (par défaut), 2x, 4x ; filtres demi-bande IIR ; latence 0, 4 ou 6 échantillons"],
+        ["Suréchant.", "Off (par défaut), 2x, 4x ; filtres demi-bande IIR ; latence 0, 4 ou 6 échantillons"],
     ["Harmoniques", "aucune ajoutée volontairement (gain variable, sans saturation)"],
-    ["Neutralité", "0,000 dB à 0 % ; transitions de réglage lissées (20 ms, TRIM 3 ms)"],
-    ["Charge processeur", "environ 1 % d'un cœur en 1x, 2 % en 2x, 4 % en 4x (48 kHz, mesure indicative)"],
+    ["Neutralité", "0,02 dB à 0 % ; POWER éteint : signal d'origine ; réglages suivis en 1,3 ms"],
+    ["Charge processeur", "environ 0,5 % d'un cœur sans suréchantillonnage, 1 % en 2x, 2 % en 4x (48 kHz, moteur seul, mesure indicative)"],
     ["MIDI", "MIDI Learn sur tous les réglages, aucun CC par défaut"],
     ["Fenêtre", "60 / 75 / 100 %, jusqu'à 150 %, jamais sous 60 % ; anti-gel v2 sous Windows"]],
     [30 * mm, W - 30 * mm], header=False)]))

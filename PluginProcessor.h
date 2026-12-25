@@ -105,6 +105,7 @@ private:
     } dryDl[2];
     juce::AudioBuffer<float> dry;
     double trimSm = 1.0, powerSm = 1.0;
+    breath::Ramp trimRamp;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BreathProcessor)
 };
